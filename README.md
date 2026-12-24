@@ -43,3 +43,5 @@ Then open <http://localhost:8000/flightsy/>. To serve it from another path, chan
 ## Credits
 
 Airports from [OurAirports](https://ourairports.com/data/). Country shapes from [Natural Earth](https://www.naturalearthdata.com/) through [world-atlas](https://github.com/topojson/world-atlas). Earth images as packaged in [three-globe](https://github.com/vasturiano/three-globe), based on NASA imagery. Uses [D3](https://d3js.org), [TopoJSON](https://github.com/topojson/topojson) [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [supabase-js](https://github.com/supabase/supabase-js).
+
+Airline logos in `logos/` are trademarks of their airlines and are used only to identify flights.
