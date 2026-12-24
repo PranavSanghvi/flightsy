@@ -4,6 +4,7 @@ A personal flight log on a 3D Earth. Add flights, or import a CSV, and see every
 
 - Four map styles: night with city lights, live daylight, dots and a flat map
 - Replay every trip in order
+- Share a time-lapse video (1080 by 1920 MP4), a picture, or a link that carries the flights inside itself
 - Works without an account (flights stay in the browser); optional Google sign-in syncs them across devices
 - Plain HTML, CSS and JavaScript, with no build step
 
@@ -40,4 +41,4 @@ Then open <http://localhost:8000/flightsy/>. To serve it from another path, chan
 
 ## Credits
 
-Airports from [OurAirports](https://ourairports.com/data/). Country shapes from [Natural Earth](https://www.naturalearthdata.com/) through [world-atlas](https://github.com/topojson/world-atlas). Earth images as packaged in [three-globe](https://github.com/vasturiano/three-globe), based on NASA imagery. Uses [D3](https://d3js.org), [TopoJSON](https://github.com/topojson/topojson) and [supabase-js](https://github.com/supabase/supabase-js).
+Airports from [OurAirports](https://ourairports.com/data/). Country shapes from [Natural Earth](https://www.naturalearthdata.com/) through [world-atlas](https://github.com/topojson/world-atlas). Earth images as packaged in [three-globe](https://github.com/vasturiano/three-globe), based on NASA imagery. Uses [D3](https://d3js.org), [TopoJSON](https://github.com/topojson/topojson) [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) and [supabase-js](https://github.com/supabase/supabase-js).

@@ -24,6 +24,7 @@
       <p id="miles"></p>
       <p id="tally" aria-live="polite">Loading flights</p>
     </header>
+    <button id="share" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></svg>Share</button>
     <div id="caption" hidden></div>
     <div id="tools">
       <button id="play" type="button"><svg viewBox="0 0 24 24"><path class="go-i" d="M7 4.5v15l12-7.5z"/><path class="stop-i" d="M6 6h12v12H6z"/></svg><span>Replay</span></button>
@@ -85,6 +86,15 @@
   <div id="danger" hidden><button id="kill" type="button">Delete my account</button><span id="sure" hidden>This erases your account and every flight in it for good. <button id="kill2" type="button">Yes, delete everything</button></span></div>
   <p class="foot"><a href="privacy.html">Privacy</a></p>
   <button id="meclose" type="button">Close</button>
+</dialog>
+<dialog id="sh" aria-labelledby="sht">
+  <h2 id="sht">Share</h2>
+  <p id="shwhat"></p>
+  <div id="kinds" role="group" aria-label="What to share"><button type="button" data-kind="video">Video</button><button type="button" data-kind="image">Picture</button><button type="button" data-kind="link">Link</button></div>
+  <div id="stage"><canvas id="shot" aria-label="Preview"></canvas><video id="clip" playsinline muted loop hidden></video></div>
+  <div id="bar_" hidden><i></i></div>
+  <p id="shsay" role="status"></p>
+  <div class="acts"><button id="shmake" type="button" class="go">Make video</button><button id="shsend" type="button" class="go">Share</button><button id="shcopy" type="button">Copy link</button><button id="shsave" type="button">Save</button><button id="shclose" type="button">Close</button></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 

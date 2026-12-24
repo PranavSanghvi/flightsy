@@ -19,13 +19,14 @@ h1{font-size:17px;font-weight:600}
 #miles{font-size:clamp(38px,5.2vw,68px);font-weight:600;letter-spacing:-.045em;line-height:1.05;margin-top:6px}
 #miles small{font-size:.42em;letter-spacing:-.01em;font-weight:500;color:var(--dim);margin-left:.25em}
 #tally{color:var(--dim);font-weight:500;margin-top:4px}
-#tools{position:absolute;left:24px;right:462px;bottom:24px;display:flex;flex-wrap:wrap;gap:8px}
+#share{position:absolute;right:462px;bottom:24px;min-height:46px}
+#tools{position:absolute;left:24px;right:580px;bottom:24px;display:flex;flex-wrap:wrap;gap:8px}
 #play svg{fill:currentColor;width:15px}
 #play .stop-i,#play.on .go-i{display:none}#play.on .stop-i{display:inline}
-#looks,#zoom,#tabs{display:flex;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:3px}
-#looks button,#zoom button,#tabs button{border:0;border-radius:9px;background:none;min-height:38px;color:var(--dim)}
+#looks,#zoom,#tabs,#kinds{display:flex;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:3px}
+#looks button,#zoom button,#tabs button,#kinds button{border:0;border-radius:9px;background:none;min-height:38px;color:var(--dim)}
 #zoom button{width:40px;padding:0}
-#looks [aria-pressed=true],#tabs [aria-pressed=true]{background:#2b3037;color:var(--ink)}
+#looks [aria-pressed=true],#tabs [aria-pressed=true],#kinds [aria-pressed=true]{background:#2b3037;color:var(--ink)}
 #looks button:hover,#zoom button:hover,#tabs button:hover{color:var(--ink)}
 #caption{position:absolute;bottom:92px;transform:translateX(-50%);background:var(--card);border:1px solid var(--rule);padding:10px 18px;border-radius:14px;text-align:center;width:max-content;max-width:90%;font-weight:600;font-size:17px}
 #caption small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
@@ -87,7 +88,8 @@ label{display:grid;gap:6px;font-weight:500;font-size:14px}label input{font-weigh
 @media(max-width:860px){
   header{left:18px;top:14px}#miles{margin-top:0;font-size:38px}#tally{font-size:14px;margin-top:0}
   #tools{left:12px;right:12px;bottom:calc(var(--sheet) + 10px);justify-content:center;flex-wrap:nowrap;gap:6px}
-  [data-sheet=high] #tools,[data-sheet=high] header{visibility:hidden}
+  #share{right:12px;top:14px;bottom:auto}
+  [data-sheet=high] #tools,[data-sheet=high] header,[data-sheet=high] #share{visibility:hidden}
   #zoom{display:none}#play{padding:0 13px}#looks button{padding:0 12px}
   #caption{bottom:calc(var(--sheet) + 66px);padding:6px 14px;font-size:15px}
   #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sheet);border-radius:22px 22px 0 0;border-width:1px 0 0;background:#0c0e11;transition:height .28s cubic-bezier(.2,.8,.2,1)}
@@ -104,3 +106,8 @@ label{display:grid;gap:6px;font-weight:500;font-size:14px}label input{font-weigh
 #danger{border-top:1px solid var(--rule);padding-top:14px}#danger button{color:var(--hot)}#sure{display:block;margin-top:10px}#sure button{margin-top:8px}
 #me .foot{margin:0}a{color:var(--ice)}
 .empty .row{margin-top:16px}
+#sh{width:min(420px,calc(100vw - 24px))}#sh[open]{display:grid;gap:12px}#sh h2{font-size:21px;font-weight:600;letter-spacing:-.02em}#shwhat{margin-top:-8px}#shwhat,#shsay{color:var(--dim)}
+#kinds button{flex:1}#stage{display:flex;justify-content:center}#stage>*{height:min(46vh,440px);aspect-ratio:9/16;border-radius:14px;background:#05070a}
+#bar_{height:6px;border-radius:3px;background:var(--lift);overflow:hidden}#bar_ i{display:block;height:100%;width:0;background:var(--ice)}
+#shclose{margin-left:auto}
+.guest #add,.guest #acct{display:none}

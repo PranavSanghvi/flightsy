@@ -11,7 +11,7 @@ const AIRLINES = {AA: 'American', AC: 'Air Canada', AF: 'Air France', AI: 'Air I
 
 // ---------- state ----------
 let airports = new Map(), low = null, high = null, flights = [], loaded = false;
-let year = 'all', tab = 'flights', sel = null, port = null, unsure = false, query = '', editing = null;
+let guest = false, year = 'all', tab = 'flights', sel = null, port = null, unsure = false, query = '', editing = null;
 let km = store.get('unit') === 'km';
 const view = { lon: -150, lat: 10, k: .55, flat: false };
 let look = 'night';
@@ -28,9 +28,9 @@ const byYear = f => year === 'all' || f.date.startsWith(year);
 const inView = () => flights.filter(f => byYear(f) && (!port || f.from === port || f.to === port) && (!unsure || f.check));
 
 // ---------- map ----------
-const cv = $('map'), cx = cv.getContext('2d'), earth = makeEarth($('earth'));
+const cv = $('map'), screen_ = cv.getContext('2d'), earth = makeEarth($('earth'));
 const ICE = '143,211,255', HOT = '255,95,126', WHITE = '240,246,250';
-let W = 0, H = 0, dpr = 1, C = { x: 0, y: 0, w: 1, h: 1 }, proj, cam, dirty = true, moving = 0, anim = null, tour = null, spots = [], been = new Set(), lastDraw = 0, calm = 0, touched = performance.now(), born = 0;
+let cx = screen_, filming = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0, w: 1, h: 1 }, proj, cam, dirty = true, moving = 0, anim = null, tour = null, spots = [], been = new Set(), lastDraw = 0, calm = 0, touched = performance.now(), born = 0;
 const RAD = Math.PI / 180, phone = () => innerWidth <= 860;
 const paint = () => { dirty = true; };
 const stir = () => { moving = touched = performance.now(); bake(); paint(); };
@@ -144,7 +144,7 @@ const draw = now => {
 };
 // Full speed while something moves, about 30 frames a second for the idle glow, and nothing at all with reduced motion.
 const loop = now => {
-  requestAnimationFrame(loop); if (!W) return;
+  requestAnimationFrame(loop); if (!W || filming) return;
   const live = anim || tour || now - moving < 250 || now - born < 1800;
   // slow device: if frames keep taking over 32 ms while moving, draw the Earth at a lower resolution
   if (live && now - lastDraw < 250) { pace += (now - lastDraw - pace) * .06; if (pace > 32 && detail > .5) { detail -= .17; pace = 16; } }
@@ -162,12 +162,13 @@ const flyTo = (to, ms = 1300) => {
   };
   anim = requestAnimationFrame(step);
 };
-const fit = (list, ms) => {
-  const pts = (list || inView()).flatMap(f => [f.a, f.b]).filter(Boolean).map(a => a.ll); if (!pts.length) return;
+const fitView = list => {
+  const pts = (list || inView()).flatMap(f => [f.a, f.b]).filter(Boolean).map(a => a.ll); if (!pts.length) return null;
   const v = [0, 0, 0]; for (const p of new Map(pts.map(p => [p.join(), p])).values()) vec(p).forEach((n, i) => v[i] += n);
   const c = [Math.atan2(v[0], v[2]) / RAD, Math.atan2(v[1], Math.hypot(v[0], v[2])) / RAD], far = d3.max(pts, p => d3.geoDistance(p, c));
-  flyTo({ lon: c[0], lat: Math.max(-55, Math.min(list ? 60 : 38, c[1])), k: view.flat && far > 1 ? 1 : Math.max(1, Math.min(4.2, .72 / Math.sin(Math.min(1.5, Math.max(.05, far))))) }, ms);
+  return { lon: c[0], lat: Math.max(-55, Math.min(list ? 60 : 38, c[1])), k: view.flat && far > 1 ? 1 : Math.max(1, Math.min(4.2, .72 / Math.sin(Math.min(1.5, Math.max(.05, far))))) };
 };
+const fit = (list, ms) => { const v = fitView(list); if (v) flyTo(v, ms); };
 const halt = () => { stopTour(); cancelAnimationFrame(anim); anim = null; };
 const zoom = f => { halt(); view.k = Math.max(.7, Math.min(24, view.k * f)); stir(); };
 const pan = (dx, dy) => { const d = 1 / RAD / proj.scale(); bake(); view.lon = ((view.lon - dx * d + 540) % 360) - 180; view.lat = Math.max(-85, Math.min(85, view.lat + dy * d)); stir(); };
@@ -268,8 +269,8 @@ const card = f => {
     <span class="ends"><span>${esc(city(f.from))}</span><span>${esc(city(f.to))}</span></span>
     <span class="meta"><span>${day(f.date, { month: 'short', day: 'numeric' })}, ${esc(name)}</span><span>${f.mi ? dist(f.mi) : ''}</span></span></button>
     ${open ? `<div class="more"><p>${[day(f.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), f.time && 'Scheduled ' + f.time.replace('-', ' to ') + ' local', f.operator && 'Operated by ' + f.operator, f.note].filter(Boolean).map(esc).join('<br>')}</p>
-      ${f.check && flown(f) ? '<p>This one is marked for checking. Did you take it?</p>' : ''}
-      <div class="row">${f.check && flown(f) ? `<button type="button" class="go" data-took="${esc(f.id)}">I took it</button>` : ''}<button type="button" data-edit="${esc(f.id)}">Edit</button><button type="button" data-del="${esc(f.id)}">Delete</button></div></div>` : ''}</div>`;
+      ${guest ? '' : `${f.check && flown(f) ? '<p>This one is marked for checking. Did you take it?</p>' : ''}
+      <div class="row">${f.check && flown(f) ? `<button type="button" class="go" data-took="${esc(f.id)}">I took it</button>` : ''}<button type="button" data-edit="${esc(f.id)}">Edit</button><button type="button" data-del="${esc(f.id)}">Delete</button></div>`}</div>` : ''}</div>`;
 };
 const bars = (rows, fmt, go) => { const top = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v, code]) => `<${go ? `button type="button" data-port="${esc(code)}"` : 'div'} class="b"><span>${esc(k)}</span><em>${fmt(v)}</em><i style="width:${v / top * 100}%"></i></${go ? 'button' : 'div'}>`).join(''); };
 const tallyUp = (list, keys) => { const m = new Map(); for (const f of list) for (const k of keys(f)) if (k) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -320,7 +321,7 @@ const render = () => {
   $('find').hidden = tab !== 'flights' || !flights.length; $('years').hidden = !flights.length;
   const todo = flights.filter(f => f.check && flown(f)).length, n = $('note'); n.hidden = !(demo || port || unsure || todo && tab === 'flights');
   n.innerHTML = port ? `<span>${esc(port)}, ${esc(A(port)?.name || city(port))}</span><button type="button" id="clear">Clear</button>`
-    : demo ? '<span>These are sample flights</span><button type="button" id="real">Start my own</button>'
+    : demo ? `<span>${guest ? 'Flights shared with you' : 'These are sample flights'}</span><button type="button" id="real">${guest ? 'Open mine' : 'Start my own'}</button>`
     : unsure ? `<span>Showing ${todo} to check</span><button type="button" id="clear">Show all</button>` : `<span>${todo} ${todo === 1 ? 'flight needs' : 'flights need'} a quick check</span><button type="button" id="check">Review</button>`;
   const b = $('body'), top = b.scrollTop, focus = document.activeElement?.closest?.('#body [data-f]')?.dataset.f;
   b.innerHTML = tab === 'flights' ? flightsHTML() : statsHTML(); b.scrollTop = top;
@@ -397,7 +398,7 @@ $('cancel').addEventListener('click', () => $('dlg').close());
 $('add').addEventListener('click', () => openForm(null, { date: today() }));
 $('tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) { tab = t; render(); $('body').scrollTop = 0; } });
 $('years').addEventListener('click', e => { const y = e.target.closest('button')?.dataset.y; if (!y) return; stopTour(); year = y; sel = port = null; born = performance.now(); render(); $('body').scrollTop = 0; fit(); });
-$('note').addEventListener('click', e => { if (e.target.id === 'real') { demo = false; sel = port = null; flights = []; refresh(true); return; }
+$('note').addEventListener('click', e => { if (e.target.id === 'real') { if (guest) { location.replace(location.pathname); return; } demo = false; sel = port = null; flights = []; refresh(true); return; }
   if (e.target.id === 'clear') port = null, unsure = false; else if (e.target.id === 'check') unsure = true, year = 'all'; else return; sel = null; render(); $('body').scrollTop = 0; });
 $('q').addEventListener('input', e => { query = e.target.value; render(); });
 $('body').addEventListener('click', async e => {
@@ -445,6 +446,129 @@ $('file').addEventListener('change', async e => {
   } catch (err) { toast(err.message || 'That file could not be read.'); }
 });
 
+// ---------- share ----------
+// Videos and pictures are drawn here, on this device, at 1080 by 1920. draw() is borrowed: its size, canvas and
+// camera are swapped for one frame and put straight back.
+const SW = 360, SH = 640, SX = 3, layer = document.createElement('canvas'), out = $('shot'), og = out.getContext('2d');
+let kind = 'video', job = 0, made = {}, link = '';
+layer.width = out.width = SW * SX; layer.height = out.height = SH * SX;
+const picked = () => { const one = sel && flights.find(f => f.id === sel); return (one ? [one] : inView()).filter(f => flown(f) && f.a && f.b).sort(order); };
+const count_ = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
+const facts = l => { const a = new Map(l.flatMap(f => [f.a, f.b]).map(p => [p.code, p])); return { mi: d3.sum(l, f => f.mi), airports: a.size, lands: new Set([...a.values()].map(p => p.cc)).size, years: [...new Set([l[0].date.slice(0, 4), l.at(-1).date.slice(0, 4)])].join(' to ') }; };
+const shoot = (list, i, t, v, now, words) => {
+  const keep = [W, H, dpr, C, cx, tour, sel, detail, { ...view }];
+  try {
+    W = SW; H = SH; dpr = SX; C = { x: SW / 2, y: 326, w: 155 / (phone() ? .47 : .42), h: SH }; cx = layer.getContext('2d'); cx.setTransform(SX, 0, 0, SX, 0, 0);
+    detail = 1; sel = null; tour = { list, i, t, now: list[i] }; Object.assign(view, v); draw(now);
+    og.setTransform(1, 0, 0, 1, 0, 0); og.fillStyle = '#080b0e'; og.fillRect(0, 0, out.width, out.height);
+    if (earth && !earth.lost) og.drawImage($('earth'), 0, 0, out.width, out.height);
+    og.drawImage(layer, 0, 0);
+  } finally { [W, H, dpr, C, cx, tour, sel, detail] = keep; Object.assign(view, keep[8]); paint(); }
+  og.setTransform(SX, 0, 0, SX, 0, 0); og.textAlign = 'center';
+  for (const [y0, y1] of [[190, 0], [470, SH]]) { const g = og.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#05070a00'); g.addColorStop(.6, '#05070acc'); og.fillStyle = g; og.fillRect(0, Math.min(y0, y1), SW, Math.abs(y1 - y0)); }
+  const say = (text, y, size, weight, color) => { og.font = `${weight} ${size}px Geist,sans-serif`; const wide = og.measureText(text).width; if (wide > 316) og.font = `${weight} ${size * 316 / wide}px Geist,sans-serif`; og.fillStyle = color; og.fillText(text, SW / 2, y); };
+  say(words[0], 98, 15, 600, '#8fd3ff'); say(words[1], 145, 48, 600, '#fff'); say(words[2], 508, 21, 600, '#fff'); say(words[3], 530, 15, 500, '#b4bcc4'); say('flightsy', 556, 13, 600, '#8fd3ff');
+};
+const endWords = (l, s) => l.length === 1 ? [day(l[0].date, { month: 'long', year: 'numeric' }), dist(s.mi), `${city(l[0].from)} to ${city(l[0].to)}`, l[0].airline || ''] : [s.years, dist(s.mi), count_(l.length, 'flight'), `${count_(s.airports, 'airport')}, ${s.lands} ${s.lands === 1 ? 'country' : 'countries'}`];
+// On the flat map a tall frame is narrow, so zoom out until every route fits.
+const wholeView = l => {
+  const v = fitView(l); if (!view.flat) return v;
+  const lls = l.flatMap(f => route(f.a, f.b).pts.filter((_, i) => i % 6 === 0).map(q => q.ll));
+  for (let i = 0; i < 4; i++) { // centre on the middle of the routes, not on their average
+    const p = d3.geoEqualEarth().scale(1).translate([0, 0]).rotate([-v.lon, 0]), xy = lls.map(p), [x0, x1] = d3.extent(xy, q => q[0]), [y0, y1] = d3.extent(xy, q => q[1]);
+    v.k = Math.min(3, Math.min(128 / Math.max(.02, -x0, x1), 125 / Math.max(.02, (y1 - y0) / 2)) / (SH / 2.9)); [v.lon, v.lat] = p.invert([i < 3 ? (x0 + x1) / 2 : 0, (y0 + y1) / 2]);
+  }
+  return v;
+};
+const still_ = l => shoot(l, l.length, 0, wholeView(l), 4e5, endWords(l, facts(l)));
+const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('load')); document.head.append(s); });
+const encoderFor = async () => {
+  if (!window.VideoEncoder) return null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: out.width, height: out.height, bitrate: 5e6, framerate: 30 }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {} }
+  return null;
+};
+const film = async (list, id, progress) => {
+  const config = await encoderFor(); if (!config) throw Error('unsupported');
+  if (!window.Mp4Muxer) await script('vendor/mp4-muxer.js');
+  const s = facts(list), many = list.length > 12, FPS = 30, fly = Math.max(4500, Math.min(26000, list.length * 450)), total = Math.round((fly + 3500) / 1000 * FPS);
+  const cost = list.map(f => Math.sqrt(f.mi + 150)), ends = [...d3.cumsum(cost)].map(c => c / d3.sum(cost) * fly), before = [0, ...d3.cumsum(list, f => f.mi)];
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: out.width, height: out.height, frameRate: FPS }, fastStart: 'in-memory' });
+  let broken = null; const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { broken = e; } }); enc.configure(config);
+  const closeness = f => view.flat ? (many ? 1.7 : 2.2) : many ? 1.12 : Math.max(1.05, Math.min(2.4, 1.5 / Math.sqrt(Math.max(.2, f.mi / 2400))));
+  const v = { lon: list[0].a.ll[0], lat: list[0].a.ll[1], k: closeness(list[0]) }, last = wholeView(list); let from = null, turn;
+  try {
+    for (let n = 0; n < total; n++) {
+      const ms = n * 1000 / FPS;
+      if (ms < fly) {
+        const i = Math.min(list.length - 1, ends.findIndex(e => ms < e)), f = list[i], a = i ? ends[i - 1] : 0, t = d3.easeSinInOut((ms - a) / (ends[i] - a));
+        const g = d3.geoInterpolate([v.lon, v.lat], d3.geoInterpolate(f.a.ll, f.b.ll)(t))(1 - Math.exp(-1000 / FPS / (many ? 380 : 320))); v.lon = g[0]; v.lat = Math.max(-60, Math.min(60, g[1])); v.k += (closeness(f) - v.k) * .04;
+        shoot(list, i, t, v, 4e5 + ms, [day(f.date, { month: 'long', year: 'numeric' }), dist(before[i] + f.mi * t), `${city(f.from)} to ${city(f.to)}`, many ? `Flight ${i + 1} of ${list.length}` : f.airline || '']);
+      } else {
+        if (!from) { from = { ...v }; turn = d3.geoInterpolate([v.lon, v.lat], [last.lon, last.lat]); }
+        const e = d3.easeCubicInOut(Math.min(1, (ms - fly) / 1300)), g = turn(e);
+        shoot(list, list.length, 0, { lon: g[0], lat: g[1], k: from.k * Math.pow(last.k / from.k, e) }, 4e5 + ms, endWords(list, s));
+      }
+      const frame_ = new VideoFrame(out, { timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(frame_, { keyFrame: n % 60 === 0 }); frame_.close();
+      do await new Promise(r => setTimeout(r)); while (enc.encodeQueueSize > 4 && !broken && id === job);
+      if (broken) throw broken; if (id !== job) return null; progress((n + 1) / total);
+    }
+    await enc.flush(); muxer.finalize(); return new File([muxer.target.buffer], 'flightsy.mp4', { type: 'video/mp4' });
+  } finally { if (enc.state !== 'closed') enc.close(); }
+};
+// A shared link carries the flights inside itself, after the #, which browsers never send to a server.
+const b64 = { to: u => btoa(Array.from(u, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), from: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) };
+const days = s => Date.parse(s + 'T00:00:00Z') / 864e5;
+const pack = async list => {
+  if (!window.CompressionStream) return ''; const names = [...new Set(list.map(f => f.airline))]; let at = 0;
+  const rows = list.map(f => { const d = days(f.date), r = (d - at).toString(36) + f.from + f.to + names.indexOf(f.airline).toString(36); at = d; return r; });
+  const zip = new Response(new Blob([JSON.stringify([names, rows.join()])]).stream().pipeThrough(new CompressionStream('deflate-raw')));
+  return new URL('.', document.baseURI).href.replace(/\/$/, '') + '#m=' + b64.to(new Uint8Array(await zip.arrayBuffer()));
+};
+const unpack = async hash => {
+  if (hash.length > 60000) throw Error('too long');
+  const reader = new Blob([b64.from(hash.slice(3))]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), text = new TextDecoder(); let s = '';
+  for (;;) { const { done, value } = await reader.read(); if (done) break; s += text.decode(value, { stream: true }); if (s.length > 3e5) { reader.cancel(); throw Error('too long'); } }
+  const [names, rows] = JSON.parse(s); let at = 0;
+  const list = String(rows).split(',').slice(0, 5000).map((r, i) => {
+    const m = /^(-?[0-9a-z]{1,5})([A-Z]{3})([A-Z]{3})([0-9a-z]{1,3})$/.exec(r); if (!m) throw Error('bad row'); at += parseInt(m[1], 36);
+    return { id: 'shared-' + i, date: new Date(at * 864e5).toISOString().slice(0, 10), from: m[2], to: m[3], airline: String(names[parseInt(m[4], 36)] ?? '').slice(0, 80) };
+  }).filter(f => A(f.from) && A(f.to) && /^\d{4}-/.test(f.date));
+  if (!list.length) throw Error('empty'); return list;
+};
+const canSend = f => { try { return !!navigator.canShare?.({ files: [f] }); } catch { return false; } };
+const drawShare = () => {
+  const busy = made.busy, file = kind === 'link' ? null : made[kind], video = kind === 'video' && file;
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
+  $('shot').hidden = !!video; $('clip').hidden = !video; $('bar_').hidden = !busy;
+  if (video) { if ($('clip').src !== made.url) $('clip').src = made.url; $('clip').play().catch(() => {}); } else $('clip').pause();
+  $('shmake').hidden = kind !== 'video' || !!file || busy; $('shsend').hidden = kind === 'link' ? !link || !navigator.share : !file || !canSend(file); $('shsave').hidden = !file; $('shcopy').hidden = kind !== 'link' || !link;
+  $('shcopy').classList.toggle('go', $('shsend').hidden); $('shsave').classList.toggle('go', $('shsend').hidden);
+  $('shsay').textContent = made.error || (busy ? 'Making your video. Keep this page open.' : kind === 'video' ? (file ? `Ready, ${(file.size / 1e6).toFixed(0) || 1} MB. Made for stories, chats and texts.` : 'A tall time lapse for Instagram, Snapchat, WhatsApp or Messages.')
+    : kind === 'image' ? 'A tall picture for stories and chats.' : link ? 'Opens a globe people can spin. It shows routes, dates and airlines, not flight numbers or notes. Anyone with the link can see it, and it can’t be taken back.' : 'This browser can’t make links. Try an up-to-date Chrome or Safari.');
+};
+const closeShare = () => { job++; if (made.url) URL.revokeObjectURL(made.url); $('clip').removeAttribute('src'); $('clip').load(); made = {}; filming = false; $('earth').style.visibility = ''; paint(); };
+$('share').addEventListener('click', async () => {
+  const list = picked(); if (!list.length) return toast(sel ? 'Upcoming flights stay private. Pick one you have taken.' : 'No flown routes to share here.');
+  if (!low) return; stopTour(); bake(); const id = ++job, s = facts(list), one = list.length === 1; made = { list }; link = '';
+  $('shwhat').textContent = one ? `${city(list[0].from)} to ${city(list[0].to)}, ${dist(s.mi)}` : `${port ? port + ', ' : ''}${s.years}: ${count_(list.length, 'flight')}, ${dist(s.mi)}`;
+  await document.fonts?.load('600 48px Geist').catch(() => {}); if (id !== job) return;
+  still_(list); $('sh').showModal(); drawShare();
+  out.toBlob(b => { if (id === job && b) { made.image = new File([b], 'flightsy.jpg', { type: 'image/jpeg' }); drawShare(); } }, 'image/jpeg', .93);
+  const l = await pack(list).catch(() => ''); if (id === job) { link = l; drawShare(); }
+});
+$('kinds').addEventListener('click', e => { const k = e.target.dataset.kind; if (!k || made.busy) return; kind = k; made.error = ''; drawShare(); });
+$('shmake').addEventListener('click', async () => {
+  const id = job, list = made.list; made.busy = filming = true; made.error = ''; $('bar_').firstElementChild.style.width = 0; $('earth').style.visibility = 'hidden'; drawShare();
+  try { const f = await film(list, id, p => { $('bar_').firstElementChild.style.width = p * 100 + '%'; }); if (id !== job) return; made.video = f; made.url = URL.createObjectURL(f); }
+  catch (e) { console.error(e); if (id !== job) return; made.error = e.message === 'unsupported' ? 'This browser can’t make videos. Share the picture, or open flightsy in an up-to-date Chrome or Safari.' : 'The video did not finish. Try again, or share the picture.'; }
+  made.busy = filming = false; $('earth').style.visibility = ''; still_(list); drawShare();
+});
+$('shsend').addEventListener('click', async () => { try { await navigator.share(kind === 'link' ? { url: link } : { files: [made[kind]] }); } catch (e) { if (e.name !== 'AbortError') { made.error = 'Sharing did not open. ' + (kind === 'link' ? 'Copy the link instead.' : 'Save it, then share it from your photos or files.'); drawShare(); } } });
+$('shsave').addEventListener('click', () => { const a = document.createElement('a'), f = made[kind]; a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); });
+$('shcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); $('shsay').textContent = 'Link copied.'; } catch { made.error = 'The link could not be copied.'; drawShare(); } });
+$('shclose').addEventListener('click', () => $('sh').close());
+$('sh').addEventListener('close', closeShare);
+
 // ---------- start ----------
 const prepare = t => {
   const o = t.objects.countries, list = topojson.feature(t, o).features;
@@ -461,7 +585,11 @@ const start = async () => {
     low = prepare(w); paint();
   } catch (e) { console.error(e); $('tally').textContent = 'The map data did not load. Reload to try again.'; return; }
   json('world.json').then(w => { high = prepare(w); low.where = high.where; render(); paint(); }).catch(console.error);
-  db.onUser(() => { demo = false; flights = []; sel = port = null; drawMe(); if (db.moved) toast(`${db.moved} ${db.moved === 1 ? 'flight' : 'flights'} moved into your account`); refresh(true); });
+  if (location.hash.startsWith('#m=')) try {
+    const list = await unpack(location.hash); guest = demo = true; document.documentElement.classList.add('guest'); show(list); born = performance.now(); fit(null, 2200);
+  } catch (e) { console.error(e); toast('That shared link is not complete, so here is your own map.'); }
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#m=')) location.reload(); });
+  db.onUser(() => { drawMe(); if (guest) return; demo = false; flights = []; sel = port = null; if (db.moved) toast(`${db.moved} ${db.moved === 1 ? 'flight' : 'flights'} moved into your account`); refresh(true); });
   // pick up changes made on another device or in another tab
   document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded && !demo) refresh(); });
   addEventListener('storage', e => { if (e.key === 'flights-v1' && !db.user && !demo) refresh(); });
