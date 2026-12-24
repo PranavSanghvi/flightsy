@@ -36,6 +36,7 @@ Then open <http://localhost:8000/flightsy/>. To serve it from another path, chan
 | --- | --- |
 | `app.js` | Map, arcs, list, stats and forms |
 | `earth.js` | The WebGL Earth |
+| `cinema.js` | The shared video: pacing, camera, trails and titles. Loaded only when someone makes a video |
 | `data.js` | Saving, sign-in and CSV |
 | `supabase/schema.sql` | Table, access rules and limits |
 
