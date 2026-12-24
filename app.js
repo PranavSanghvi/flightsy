@@ -22,7 +22,7 @@ let airports = new Map(), low = null, high = null, flights = [], loaded = false;
 let guest = false, year = 'all', tab = 'flights', sel = null, port = null, unsure = false, query = '', editing = null;
 let km = store.get('unit') === 'km';
 const view = { lon: -150, lat: 10, k: .55, flat: false };
-let look = 'night';
+let look = 'live';
 const dist = m => Math.round(km ? m * 1.609344 : m).toLocaleString('en-US') + (km ? ' km' : ' mi');
 const A = c => airports.get(c);
 const city = c => A(c)?.city || c || 'Unknown';
@@ -238,7 +238,7 @@ const drawMask = () => {
   m.strokeStyle = '#00f'; m.lineWidth = 1.1; m.beginPath(); path(world.edges); m.stroke();
   earth.mask(maskCv); paint();
 };
-const setLook = l => { look = l; view.flat = l === 'flat'; store.set('look', l); for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.look === l); paint(); };
+const setLook = l => { look = l; view.flat = l === 'flat'; for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.look === l); paint(); };
 
 // ---------- replay ----------
 const stopTour = () => { if (!tour) return; cancelAnimationFrame(tour.raf); tour = null; $('play').lastElementChild.textContent = 'Replay'; $('play').classList.remove('on'); $('caption').hidden = true; bake(); roll(milesNow); paint(); };
@@ -438,7 +438,7 @@ $('body').addEventListener('click', async e => {
 });
 $('play').addEventListener('click', () => { if (!tour) return startTour(); stopTour(); if (phone()) setSheet('mid'); fit(); });
 $('fit').addEventListener('click', () => { stopTour(); fit(); });
-$('looks').addEventListener('click', e => { const l = e.target.dataset.look; if (!l) return; bake(); setLook(l); if (l === 'flat' || view.k > 7) fit(); });
+$('looks').addEventListener('click', e => { const l = e.target.dataset.look; if (!l) return; bake(); store.set('view', l); setLook(l); if (l === 'flat' || view.k > 7) fit(); });
 $('zin').addEventListener('click', () => zoom(1.4)); $('zout').addEventListener('click', () => zoom(1 / 1.4));
 $('tabs').addEventListener('click', () => { if (phone() && sheet === 'low') setSheet('mid'); });
 
@@ -606,7 +606,9 @@ const prepare = t => {
 };
 const json = async u => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return r.json(); };
 const start = async () => {
-  setLook(['night', 'live', 'dots', 'flat'].includes(store.get('look')) ? store.get('look') : 'night');
+  // 'look' is the old key. It was saved as night on every visit, chosen or not, so a night there is not counted as a choice.
+  const old = store.get('look'), chosen = store.get('view') || (old === 'night' ? '' : old);
+  setLook(['live', 'night', 'dots', 'flat'].includes(chosen) ? chosen : 'live');
   setSheet('mid'); sizer.observe(cv); born = performance.now(); requestAnimationFrame(loop);
   document.fonts?.ready.then(paint); earth?.load().then(paint).catch(console.error);
   try {

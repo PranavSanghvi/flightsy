@@ -2,7 +2,7 @@
 
 A personal flight log on a 3D Earth. Add flights, or import a CSV, and see every route as a glowing arc, with miles, airports, airlines and countries.
 
-- Four map styles: night with city lights, live daylight, dots and a flat map
+- Four map styles: live daylight, night with city lights, dots and a flat map
 - Replay every trip in order
 - Share a time-lapse video (1080 by 1920 MP4), a picture, or a link that carries the flights inside itself
 - Works without an account (flights stay in the browser); optional Google sign-in syncs them across devices
