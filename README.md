@@ -1,0 +1,43 @@
+# Flights
+
+A personal flight log on a 3D Earth. Add flights, or import a CSV, and see every route as a glowing arc, with miles, airports, airlines and countries.
+
+- Four map styles: night with city lights, live daylight, dots and a flat map
+- Replay every trip in order
+- Works without an account (flights stay in the browser); optional Google sign-in syncs them across devices
+- Plain HTML, CSS and JavaScript, with no build step
+
+## Run it
+
+The page expects to be served at `/flights`:
+
+```bash
+mkdir -p /tmp/site && ln -sfn "$PWD" /tmp/site/flights && python3 -m http.server 8000 -d /tmp/site
+```
+
+Then open <http://localhost:8000/flights/>. To serve it from another path, change `<base href>` in `index.html` and `privacy.html`.
+
+## Turn on accounts (optional)
+
+1. Create a project at [supabase.com](https://supabase.com) and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
+2. In Google Cloud Console, create an OAuth client of type *Web application*. Use the callback address that Supabase shows under Authentication, Providers, Google as its authorized redirect URI.
+3. Paste the client ID and secret into that Supabase page, and turn the Email provider off.
+4. Under Authentication, URL Configuration, set the Site URL to your page's address and add the same address to the redirect list.
+5. Put the project URL and the **publishable** key in `config.js`. Both are safe to be public: row level security keeps each person's flights private. Never commit a secret or `service_role` key.
+
+## CSV format
+
+`date,from,to` are required (`2025-03-01,JFK,LHR`). `airline`, `operator`, `number`, `time`, `note` and `check` are optional.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `app.js` | Map, arcs, list, stats and forms |
+| `earth.js` | The WebGL Earth |
+| `data.js` | Saving, sign-in and CSV |
+| `supabase/schema.sql` | Table, access rules and limits |
+
+## Credits
+
+Airports from [OurAirports](https://ourairports.com/data/). Country shapes from [Natural Earth](https://www.naturalearthdata.com/) through [world-atlas](https://github.com/topojson/world-atlas). Earth images as packaged in [three-globe](https://github.com/vasturiano/three-globe), based on NASA imagery. Uses [D3](https://d3js.org), [TopoJSON](https://github.com/topojson/topojson) and [supabase-js](https://github.com/supabase/supabase-js).

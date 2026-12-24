@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/flights/">
+<meta name="robots" content="noindex,nofollow">
+<title>Flights</title>
+<meta name="description" content="See every flight you have taken on a 3D Earth. Track miles, airports, airlines and countries. Free, no account needed.">
+<meta name="theme-color" content="#08090b">
+<meta property="og:title" content="Flights">
+<meta property="og:description" content="Every flight you have taken, on a 3D Earth.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <section id="mapbox" aria-label="Map of flights">
+    <canvas id="earth" aria-hidden="true"></canvas>
+    <canvas id="map" tabindex="0" aria-label="Interactive globe. Drag to turn, scroll or pinch to zoom, arrow keys also work."></canvas>
+    <header>
+      <h1>Flights</h1>
+      <p id="miles"></p>
+      <p id="tally" aria-live="polite">Loading flights</p>
+    </header>
+    <div id="caption" hidden></div>
+    <div id="tools">
+      <button id="play" type="button"><svg viewBox="0 0 24 24"><path class="go-i" d="M7 4.5v15l12-7.5z"/><path class="stop-i" d="M6 6h12v12H6z"/></svg><span>Replay</span></button>
+      <div id="looks" role="group" aria-label="Map style">
+        <button type="button" data-look="night">Night</button><button type="button" data-look="live">Live</button><button type="button" data-look="dots">Dots</button><button type="button" data-look="flat">Flat</button>
+      </div>
+      <div id="zoom">
+        <button id="fit" type="button" aria-label="Fit all routes"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button id="zin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="zout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="panel" aria-label="Flights and stats">
+    <button id="grip" type="button" aria-label="Resize the list"></button>
+    <div id="bar">
+      <div role="group" aria-label="View" id="tabs">
+        <button id="t-flights" type="button" data-tab="flights">Flights</button>
+        <button id="t-stats" type="button" data-tab="stats">Stats</button>
+      </div>
+      <button id="acct" type="button" aria-label="Account and data"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
+      <button id="add" type="button" class="go"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add flight</button>
+    </div>
+    <div id="years" role="group" aria-label="Year"></div>
+    <div id="note" role="status" hidden></div>
+    <div id="find"><input id="q" type="search" placeholder="Search city, code, airline or flight" aria-label="Search flights" autocomplete="off"></div>
+    <div id="body"></div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgt">
+  <form id="form" autocomplete="off" novalidate>
+    <h2 id="dlgt">Add a flight</h2>
+    <div class="two">
+      <label>Date<input id="f-date" type="date" required></label>
+      <label>Flight number<input id="f-number" placeholder="UA1604" autocapitalize="characters"></label>
+    </div>
+    <div class="two">
+      <div class="ap"><label>From<input id="f-from" placeholder="City or code" required></label><div class="sug" id="s-from"></div></div>
+      <div class="ap"><label>To<input id="f-to" placeholder="City or code" required></label><div class="sug" id="s-to"></div></div>
+    </div>
+    <label>Airline<input id="f-airline" placeholder="Filled in from the flight number"></label>
+    <label>Note<input id="f-note" placeholder="Optional"></label>
+    <p id="ferr" role="alert"></p>
+    <div class="acts">
+      <button id="save" class="go" type="submit">Save flight</button>
+      <button id="next" type="button">Save and add next leg</button>
+      <button id="cancel" type="button">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="me" aria-labelledby="met">
+  <h2 id="met">Your flights</h2>
+  <p id="mewho"></p>
+  <button id="gin" type="button" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.140.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.880.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+  <div class="acts"><button id="imp" type="button">Import CSV</button><button id="exp" type="button">Download CSV</button><button id="out" type="button" hidden>Sign out</button></div>
+  <input id="file" type="file" accept=".csv,text/csv" hidden>
+  <p id="meerr" role="alert"></p>
+  <div id="danger" hidden><button id="kill" type="button">Delete my account</button><span id="sure" hidden>This erases your account and every flight in it for good. <button id="kill2" type="button">Yes, delete everything</button></span></div>
+  <p class="foot"><a href="privacy.html">Privacy</a></p>
+  <button id="meclose" type="button">Close</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson.min.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="earth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
