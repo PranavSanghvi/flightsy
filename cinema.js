@@ -11,19 +11,19 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
   const fade = (dt, tau) => 1 - Math.exp(-dt / tau);
 
   // ---------- pacing: the longest and most varied trips get the chase camera, everything else rushes past ----------
-  const heroes = new Set(), want = list.length <= 5 ? list.length : list.length > 40 ? 5 : list.length > 15 ? 4 : 3;
+  const heroes = new Set(), want = list.length <= 5 ? list.length : list.length > 40 ? 4 : 3;
   const ends = f => { const p = route(f.a, f.b).pts; return [p[p.length >> 1].v, p.at(-1).v]; };
   while (heroes.size < want) { // a trip counts for less when it looks like one already chosen
     const score = f => [...heroes].reduce((n, h) => { const [a, b] = ends(f), [c, d] = ends(h); return n * clamp(.12 + len(add(a, c, -1)) * .5 + len(add(b, d, -1)) * .35); }, f.mi);
     heroes.add(d3.greatest(list.filter(f => !heroes.has(f)), score));
   }
-  const heroBeats = list.length === 1 ? 10 : list.length === 2 ? 7 : list.length <= 5 ? 5 : 4, runs = [];
+  const heroBeats = list.length === 1 ? 10 : list.length === 2 ? 7 : 5, runs = [];
   for (const f of list) { const last = runs.at(-1); if (heroes.has(f)) runs.push({ hero: true, flights: [f], beats: heroBeats }); else if (last && !last.hero) last.flights.push(f); else runs.push({ flights: [f], beats: 1 }); }
   const rush = runs.filter(r => !r.hero), rushing = d3.sum(rush, r => r.flights.length); // beats are shared out between the rushes
-  let spare = Math.max(0, Math.min(list.length > 40 ? 7 : 5, Math.round(rushing * .5)) - rush.length); while (spare-- > 0) d3.greatest(rush, r => r.flights.length / r.beats ** 1.4).beats++;
+  let spare = Math.max(0, Math.min(20, Math.round(rushing * .75)) - rush.length); while (spare-- > 0) d3.greatest(rush, r => r.flights.length / r.beats ** 1.4).beats++;
   const legs = []; let at = INTRO * BEAT;
   for (const r of runs) {
-    const T = r.beats * BEAT, m = r.flights.length, d = r.hero ? T : Math.min(.6, T);
+    const T = r.beats * BEAT, m = r.flights.length, d = r.hero ? T : Math.min(1.1, T);
     r.flights.forEach((f, j) => legs.push({ f, hero: r.hero, r: route(f.a, f.b), s: at + (m > 1 ? j * (T - d) / (m - 1) : 0), d })); at += T;
   }
   legs.forEach((l, i) => { const p = legs[i - 1], n = legs[i + 1]; l.joinA = l.hero && p?.hero && p.f.to === l.f.from; l.joinB = l.hero && n?.hero && n.f.from === l.f.to; });
@@ -56,7 +56,8 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
       const l = live.length ? live : next ? [next] : legs.slice(-1), sum = l.reduce((s, q) => add(s, point(q.r, live.length ? .5 : 0).v), [0, 0, 0]);
       want = unit(sum); far = 2.35; if (T < INTRO * BEAT) { const x = T / (INTRO * BEAT); want = turn(unit(add(first.r.pts[0].v, cross([0, 1, 0], first.r.pts[0].v), -1.4)), first.r.pts[0].v, smooth(0, 1, x)); far = 4.6 - 2.5 * smooth(.1, 1, x); focus = want; D = far; }
     }
-    focus = focus ? turn(focus, want, fade(dt, hero ? .22 : .38)) : want; D += (far - D) * fade(dt, T >= flown ? .5 : .35);
+    // ease towards the action, but never swing faster than 1.5 radians a second
+    focus = focus ? turn(focus, want, Math.min(fade(dt, hero ? .3 : .5), 1.5 * dt / (Math.acos(clamp(dot(focus, want), -1, 1)) || 1))) : want; D += (far - D) * fade(dt, T >= flown ? .5 : .35);
     let eye = mul(focus, D), aim = [0, 0, 0], sky = north(focus);
     if (pose) { const e = unit(eye), q = unit(pose.eye), c = chase; eye = mul(turn(e, q, c), len(eye) * (1 - c) + len(pose.eye) * c); aim = mix(aim, pose.aim, c ** .6); sky = unit(mix(sky, pose.up, smooth(0, .8, c))); }
     O = eye; fwd = unit(add(aim, O, -1)); right = unit(cross(fwd, sky)); up = cross(right, fwd);
@@ -83,7 +84,7 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
   const SHAPE = [[14, 0], [10, -2], [3, -2], [-3, -13], [-6, -13], [-3, -2], [-9, -2], [-12, -6], [-14, -6], [-12, 0], [-14, 6], [-12, 6], [-9, 2], [-3, 2], [-6, 13], [-3, 13], [3, 2], [10, 2]];
   const plane = (l, t, size) => { // drawn flat in the sky, so it tilts and shrinks with the camera
     const p = point(l.r, t), P = spot(p), q = place(P); if (!q) return; const h = heading(l.r, t), s = cross(h, p.v), k = size * q[2] / FOCAL / 14, bank = Math.sin(t * Math.PI * 2) * .35;
-    orb(q[0], q[1], size * 2.6, HOT, .5); const pts = SHAPE.map(([x, y]) => project(add(add(add(P, h, x * k), s, y * k * Math.cos(bank)), p.v, y * k * Math.sin(bank)))); if (pts.some(a => !a)) return;
+    orb(q[0], q[1], size * 2.6, HOT, size > 20 ? .5 : .3); const pts = SHAPE.map(([x, y]) => project(add(add(add(P, h, x * k), s, y * k * Math.cos(bank)), p.v, y * k * Math.sin(bank)))); if (pts.some(a => !a)) return;
     g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.beginPath(); pts.forEach((a, i) => i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1])); g.closePath(); g.fill(); g.globalCompositeOperation = 'lighter';
   };
   const text = (s, x, y, size, weight, rgb, o = 1, align = 'center', max = 316) => { if (o <= 0) return; g.textAlign = align; g.font = `${weight} ${size}px Geist,sans-serif`; const w = g.measureText(s).width; if (w > max) g.font = `${weight} ${size * max / w}px Geist,sans-serif`; g.fillStyle = `rgba(${rgb},${o})`; g.fillText(s, x, y); };
@@ -112,7 +113,7 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
     text(end ? one ? lines.date : facts.years : one ? lines.date : new Date(cur.f.date + 'T12:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), SW / 2, 88, 15, 600, ICE);
     g.save(); g.translate(SW / 2, 134); g.scale(pop, pop); text(dist(end ? total : mi), 0, 0, 48, 600, '255,255,255'); g.restore();
     if (!end) {
-      const l = cur.hero ? cur : legs.findLast(q => q.s <= Math.max(cur.s - (cur.s - INTRO * BEAT) % .3, INTRO * BEAT) + 1e-6) || cur;
+      const l = cur.hero ? cur : legs.findLast(q => q.s <= Math.max(cur.s - (cur.s - INTRO * BEAT) % .5, INTRO * BEAT) + 1e-6) || cur;
       board(l.f.from, l.f.to, 462, T - (cur.hero ? cur.s : l.s), n, 1); text(cur.hero ? `${city(l.f.from)} to ${city(l.f.to)}` : `${legs.filter(q => q.s <= T).length} of ${list.length} flights`, SW / 2, 525, 14, 500, '196,205,214');
       return;
     }
@@ -138,7 +139,7 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
       if (l.hero && from > 0) line(l, 0, from, HOT, 1.2, .35);
       g.lineCap = 'butt'; // round ends would overlap and look like beads
       for (let i = 0; i <= m; i++) { const u = i / m, q = place(spot(point(l.r, from + (t - from) * u))); if (q && a) { const k = clamp(1.5 / q[2], .7, 2.4), o = (.25 + .75 * u * u); stroke(a, q, HOT, k * (l.hero ? 9 : 5) * u + 1, o * .22); stroke(a, q, u > .85 ? '255,215,225' : HOT, k * (l.hero ? 2.4 : 1.7) * (.4 + .6 * u), o); } a = q; }
-      g.lineCap = 'round'; if (l.hero) plane(l, t, 25);
+      g.lineCap = 'round'; plane(l, t, l.hero ? 25 : 17);
     }
     for (const l of legs) { // a pulse of light where a plane lands
       const age = T - l.s - l.d; if (age < 0 || age > .8) continue; const v = l.f.b.v, o = (1 - age / .8) ** 2, foot = place(mul(v, 1.002)), top = foot && project(mul(v, 1 + .1 * Math.min(1, age * 8)));
