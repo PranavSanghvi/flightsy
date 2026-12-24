@@ -9,13 +9,13 @@ A personal flight log on a 3D Earth. Add flights, or import a CSV, and see every
 
 ## Run it
 
-The page expects to be served at `/flights`:
+The page expects to be served at `/flightsy`:
 
 ```bash
-mkdir -p /tmp/site && ln -sfn "$PWD" /tmp/site/flights && python3 -m http.server 8000 -d /tmp/site
+mkdir -p /tmp/site && ln -sfn "$PWD" /tmp/site/flightsy && python3 -m http.server 8000 -d /tmp/site
 ```
 
-Then open <http://localhost:8000/flights/>. To serve it from another path, change `<base href>` in `index.html` and `privacy.html`.
+Then open <http://localhost:8000/flightsy/>. To serve it from another path, change `<base href>` in `index.html` and `privacy.html`.
 
 ## Turn on accounts (optional)
 
