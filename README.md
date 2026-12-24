@@ -30,6 +30,10 @@ Then open <http://localhost:8000/flightsy/>. To serve it from another path, chan
 
 `date,from,to` are required (`2025-03-01,JFK,LHR`). `airline`, `operator`, `number`, `time`, `note` and `check` are optional.
 
+## Add flights with Claude
+
+Open this repo in Claude Code and say something like "add my flight", or type `/add-flight`. The steps are in [`.claude/skills/add-flight`](.claude/skills/add-flight/SKILL.md).
+
 ## Files
 
 | File | What it does |
