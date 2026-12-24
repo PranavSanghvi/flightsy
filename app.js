@@ -8,11 +8,12 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const EARTH = 3958.8, AROUND = 24901;
 const AIRLINES = {AA: 'American', AC: 'Air Canada', AF: 'Air France', AI: 'Air India', AM: 'Aeromexico', AS: 'Alaska', AY: 'Finnair', B6: 'JetBlue', BA: 'British Airways', CX: 'Cathay Pacific', DL: 'Delta', EK: 'Emirates', EY: 'Etihad', F9: 'Frontier', FR: 'Ryanair', G4: 'Allegiant', HA: 'Hawaiian', IB: 'Iberia', '6E': 'IndiGo', JL: 'Japan Airlines', KE: 'Korean Air', KL: 'KLM', LH: 'Lufthansa', LX: 'SWISS', NH: 'ANA', NK: 'Spirit', NZ: 'Air New Zealand', QF: 'Qantas', QR: 'Qatar Airways', SK: 'SAS', SQ: 'Singapore Airlines', TK: 'Turkish Airlines', TP: 'TAP Air Portugal', U2: 'easyJet', UA: 'United', UK: 'Vistara', UL: 'SriLankan', VS: 'Virgin Atlantic', WN: 'Southwest', WS: 'WestJet', S2: 'JetLite', WW: 'WOW air'};
-// Each airline's own color, behind its two-letter code. A second color is for text that is not white.
-const LIVERY = {AA: '#0b4f94', AC: '#d8292f', AF: '#0a2472', AI: '#b3122d', AM: '#0b2343', AS: '#01426a', AY: '#0b1560', B6: '#003876', BA: '#075aaa', CX: '#006564', DL: '#c8102e', EK: '#d71921', EY: '#bd8b13 #111', F9: '#006643', FR: '#073590 #f1c933', G4: '#003f75 #ffb400', HA: '#413691', IB: '#c8102e', '6E': '#1a1f8f', JL: '#c8102e', KE: '#1a5fa8', KL: '#00a1de #00243f', LH: '#05164d #ffc72c', LX: '#e2001a', NH: '#13448f', NK: '#ffec00 #111', NZ: '#111', QF: '#e0001b', QR: '#5c0d34', SK: '#000099', SQ: '#0c2340 #f0b323', TK: '#c8102e', TP: '#00845a', U2: '#ff6600 #111', UA: '#0a3cae', UK: '#4b1d52 #d9b36a', UL: '#8a1538', VS: '#d6083b', WN: '#304cb2 #ffbf27', WS: '#00778b', S2: '#1c3f94', WW: '#a3238e'};
+// Logos are in logos/, by airline code. These three have none, so they get a tile with their code. A second color is for text that is not white.
+const LIVERY = {UK: '#4b1d52 #d9b36a', S2: '#1c3f94', WW: '#a3238e'};
 const CODES = new Map(Object.entries(AIRLINES).map(([c, n]) => [n.toLowerCase(), c]));
 const mark = f => {
-  const n = (f.number || '').slice(0, 2).toUpperCase(), c = CODES.get((f.airline || '').trim().toLowerCase()) || (LIVERY[n] ? n : ''), [bg, ink = '#fff'] = (LIVERY[c] || '').split(' ');
+  const n = (f.number || '').slice(0, 2).toUpperCase(), c = CODES.get((f.airline || '').trim().toLowerCase()) || (AIRLINES[n] ? n : ''), [bg, ink = '#fff'] = (LIVERY[c] || '').split(' ');
+  if (c && !bg) return `<img class="mark" src="logos/${c}.png" alt="" width="30" height="30" loading="lazy">`;
   return c ? `<b class="mark" style="background:${bg};color:${ink}" aria-hidden="true">${c}</b>` : `<b class="mark" aria-hidden="true">${PLANE}</b>`;
 };
 
