@@ -2,6 +2,6 @@
 // supabase/schema.sql are what keep each person's flights private. Never put a secret or service_role key here.
 // Leave them empty to run without accounts; flights are then saved in the browser only.
 window.APP_CONFIG = {
-  supabaseUrl: '',
-  supabaseKey: '',
+  supabaseUrl: 'https://mtvilqyhzdsfeacwzoao.supabase.co',
+  supabaseKey: 'sb_publishable_CCyLE_ciBEtnRcYYUZYs9w_41UpaqAG',
 };
