@@ -1,4 +1,4 @@
-# Flights
+# flightsy
 
 A personal flight log on a 3D Earth. Add flights, or import a CSV, and see every route as a glowing arc, with miles, airports, airlines and countries.
 

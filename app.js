@@ -419,7 +419,7 @@ $('zin').addEventListener('click', () => zoom(1.4)); $('zout').addEventListener(
 $('tabs').addEventListener('click', () => { if (phone() && sheet === 'low') setSheet('mid'); });
 
 // ---------- account and data ----------
-const saveCSV = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([CSV.write(flights.slice().sort(order))], { type: 'text/csv' })); a.download = 'flights.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const saveCSV = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([CSV.write(flights.slice().sort(order))], { type: 'text/csv' })); a.download = 'flightsy.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const drawMe = () => {
   const u = db.user; $('acct').classList.toggle('in', !!u); $('gin').hidden = !db.accounts || !!u; $('out').hidden = $('danger').hidden = !u; $('sure').hidden = true; $('meerr').textContent = '';
   $('mewho').textContent = u ? `Signed in as ${u.email}. Your flights sync to every device you sign in on.` : db.accounts ? 'Your flights are saved in this browser only. Sign in to keep them safe and see them on every device.' : 'Your flights are saved in this browser only. Download a CSV to back them up or move them to another device.';
