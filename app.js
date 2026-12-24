@@ -484,13 +484,19 @@ const still_ = l => shoot(l, l.length, 0, wholeView(l), 4e5, endWords(l, facts(l
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('load')); document.head.append(s); });
 const encoderFor = async () => {
   if (!window.VideoEncoder) return null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: out.width, height: out.height, bitrate: 5e6, framerate: 30 }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {} }
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: out.width, height: out.height, bitrate: 8e6, framerate: 30 }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {} }
   return null;
 };
+const direct = (list, s) => makeCinema({ list, facts: s, earth, shown: $('earth'), og, out, route, look, dist, city, SW, SH, SX, lines: {
+  date: day(list[0].date, { month: 'long', year: 'numeric' }),
+  brag: s.mi >= AROUND ? `${(s.mi / AROUND).toFixed(1)} times around the Earth` : list.length === 1 ? [list[0].airline, `about ${Math.round(s.mi / 500 + .6)} hours in the air`].filter(Boolean).join(', ') : `${Math.round(s.mi / AROUND * 100)}% of the way around the Earth`,
+} });
 const film = async (list, id, progress) => {
   const config = await encoderFor(); if (!config) throw Error('unsupported');
   if (!window.Mp4Muxer) await script('vendor/mp4-muxer.js');
-  const s = facts(list), many = list.length > 12, FPS = 30, fly = Math.max(4500, Math.min(26000, list.length * 450)), total = Math.round((fly + 3500) / 1000 * FPS);
+  // The flat map has no globe to fly round, so it keeps the simpler video.
+  const flat = view.flat || !earth || earth.lost; if (!flat) { if (typeof makeCinema === 'undefined') await script('cinema.js'); await earth.pictures?.catch(() => {}); }
+  const s = facts(list), many = list.length > 12, FPS = 30, cinema = flat ? null : direct(list, s), fly = Math.max(4500, Math.min(26000, list.length * 450)), total = Math.round((cinema ? cinema.seconds : (fly + 3500) / 1000) * FPS);
   const cost = list.map(f => Math.sqrt(f.mi + 150)), ends = [...d3.cumsum(cost)].map(c => c / d3.sum(cost) * fly), before = [0, ...d3.cumsum(list, f => f.mi)];
   const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: out.width, height: out.height, frameRate: FPS }, fastStart: 'in-memory' });
   let broken = null; const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { broken = e; } }); enc.configure(config);
@@ -499,7 +505,8 @@ const film = async (list, id, progress) => {
   try {
     for (let n = 0; n < total; n++) {
       const ms = n * 1000 / FPS;
-      if (ms < fly) {
+      if (cinema) cinema.frame(n, FPS);
+      else if (ms < fly) {
         const i = Math.min(list.length - 1, ends.findIndex(e => ms < e)), f = list[i], a = i ? ends[i - 1] : 0, t = d3.easeSinInOut((ms - a) / (ends[i] - a));
         const g = d3.geoInterpolate([v.lon, v.lat], d3.geoInterpolate(f.a.ll, f.b.ll)(t))(1 - Math.exp(-1000 / FPS / (many ? 380 : 320))); v.lon = g[0]; v.lat = Math.max(-60, Math.min(60, g[1])); v.k += (closeness(f) - v.k) * .04;
         shoot(list, i, t, v, 4e5 + ms, [day(f.date, { month: 'long', year: 'numeric' }), dist(before[i] + f.mi * t), `${city(f.from)} to ${city(f.to)}`, many ? `Flight ${i + 1} of ${list.length}` : f.airline || '']);
