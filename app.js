@@ -260,7 +260,22 @@ const startTour = () => {
 };
 
 // ---------- panel ----------
-const order = (a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99');
+// Flights on one day run in the order they connect. Known departure times always win; the rest are placed so that
+// each flight leaves from where the last one landed, starting from where the day before ended.
+const connect = list => {
+  const byTime = (a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'); let at = '', n = 0;
+  for (const [, day] of d3.groups(list.slice().sort(byTime), f => f.date)) {
+    let best = day, top = -1;
+    const go = (done, left, score) => {
+      if (!left.length) { if (score > top) { top = score; best = done; } return; }
+      left.forEach((f, i) => { if (!f.time || !left.some(x => x.time && x.time < f.time)) go([...done, f], left.filter((_, j) => j !== i), score + (f.from === (done.at(-1)?.to ?? at) ? 1 : 0)); });
+    };
+    if (day.length > 1 && day.length < 7) go([], day, 0);
+    for (const f of best) f.seq = n++; at = best.at(-1).to;
+  }
+  return list;
+};
+const order = (a, b) => a.date.localeCompare(b.date) || a.seq - b.seq;
 const PLANE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-1 0-1.6 1-1.6 2.6V9L2 14v2l8.4-2.600V19L8 20.800V22l4-1 4 1v-1.200L13.600 19v-5.600L22 16v-2l-8.400-5V4.600C13.600 3 13 2 12 2z"/></svg>';
 const card = f => {
   const open = f.id === sel, name = [f.airline, f.number].filter(Boolean).join(' ') || 'Airline not known';
@@ -336,7 +351,7 @@ const FIELDS = ['date', 'airline', 'operator', 'number', 'from', 'to', 'time', '
 const plain = f => Object.fromEntries(FIELDS.map(k => [k, f[k] ?? (k === 'check' ? false : '')]));
 const db = makeStore(); let demo = false, turn = 0;
 const problem = e => e?.name === 'QuotaExceededError' ? 'This browser is out of space, so that did not save.' : /limit reached/i.test(e?.message) ? 'You have reached the limit of 5,000 flights.' : 'That did not save. Check your connection and try again.';
-const show = list => { flights = list.map(f => ({ ...plain({}), ...f })).filter(f => /^\d{4}-\d\d-\d\d$/.test(f.date)).map(enrich); if (sel && !flights.some(f => f.id === sel)) sel = null; if (year !== 'all' && !flights.some(byYear)) year = 'all'; loaded = true; render(); };
+const show = list => { flights = connect(list.map(f => ({ ...plain({}), ...f })).filter(f => /^\d{4}-\d\d-\d\d$/.test(f.date)).map(enrich)); if (sel && !flights.some(f => f.id === sel)) sel = null; if (year !== 'all' && !flights.some(byYear)) year = 'all'; loaded = true; render(); };
 // Each load remembers its turn, so a slow answer for an earlier account never replaces a newer one.
 const refresh = async arrive => {
   const mine = ++turn; let list;
