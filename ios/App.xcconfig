@@ -1,0 +1,5 @@
+// The website's address without https://, for the links people share, such as example.com/flightsy.
+// This repo doesn't give the address: put it in Local.xcconfig as SITE = ..., which git ignores.
+// Without it the app builds and runs, but offers no links.
+SITE =
+#include? "Local.xcconfig"

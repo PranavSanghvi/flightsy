@@ -1,10 +1,11 @@
 // Checks a flights CSV the way the app reads it. Usage: node .claude/skills/add-flight/check.js flights.csv
-const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../../..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../../../web'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 if (!process.argv[2]) { console.log('Give the path of a CSV file.'); process.exit(1); }
-const CSV = new Function('window', read('data.js') + '\nreturn CSV;')({});
-const AIRLINES = new Function('return ' + read('app.js').match(/const AIRLINES = (\{.*?\});/)[1])();
+const { CSV, AIRLINES } = new Function(read('shared.js') + '\nreturn { CSV, AIRLINES };')();
 const airports = new Set(JSON.parse(read('airports.json')).map(a => a[0]));
-const { list, bad } = CSV.read(fs.readFileSync(process.argv[2], 'utf8'), c => airports.has(c)), names = new Set(Object.values(AIRLINES)), warn = [];
+let rows = CSV.rows(fs.readFileSync(process.argv[2], 'utf8'));
+if (CSV.isFlighty(rows)) rows = new Function(read('flighty.js') + '\nreturn fromFlighty;')()(rows, AIRLINES, CSV.head);
+const { list, bad } = CSV.read(rows, c => airports.has(c)), names = new Set(Object.values(AIRLINES)), warn = [];
 list.forEach((f, i) => {
   const prev = list[i - 1], label = `${f.date} ${f.from}-${f.to}`;
   console.log([f.date, `${f.from}-${f.to || '?'}`, f.airline, f.number, f.time, f.note].filter(Boolean).join('  '));

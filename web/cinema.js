@@ -1,6 +1,6 @@
 // The shared video, shot like a film: a camera that dives to the first airport, chases the plane on the big trips,
 // rushes through the short ones and pulls back at the end. app.js loads this only when someone makes a video.
-const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, dist, city, SW, SH, SX }) => {
+const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, dist, city, SW, SH, SX, FONT }) => {
   const BEAT = .5, FOCAL = 430, ICE = '143,211,255', HOT = '255,95,126', INTRO = 3, END = 8;
   // ---------- small vector helpers ----------
   const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mul = (a, k) => a.map(n => n * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -92,7 +92,7 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
     orb(q[0], q[1], size * 2.6, HOT, size > 20 ? .5 : .3); const pts = SHAPE.map(([x, y]) => project(add(add(add(P, h, x * k), s, y * k * Math.cos(bank)), p.v, y * k * Math.sin(bank)))); if (pts.some(a => !a)) return;
     g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.beginPath(); pts.forEach((a, i) => i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1])); g.closePath(); g.fill(); g.globalCompositeOperation = 'lighter';
   };
-  const text = (s, x, y, size, weight, rgb, o = 1, align = 'center', max = 316) => { if (o <= 0) return; g.textAlign = align; g.font = `${weight} ${size}px Geist,sans-serif`; const w = g.measureText(s).width; if (w > max) g.font = `${weight} ${size * max / w}px Geist,sans-serif`; g.fillStyle = `rgba(${rgb},${o})`; g.fillText(s, x, y); };
+  const text = (s, x, y, size, weight, rgb, o = 1, align = 'center', max = 316) => { if (o <= 0) return; g.textAlign = align; g.font = `${weight} ${size}px ${FONT}`; const w = g.measureText(s).width; if (w > max) g.font = `${weight} ${size * max / w}px ${FONT}`; g.fillStyle = `rgba(${rgb},${o})`; g.fillText(s, x, y); };
   // a departure board: each letter flips a few times, then settles
   const board = (a, b, y, age, n, o) => {
     const w = 31, h = 42, gap = 3, x0 = SW / 2 - (6 * w + 4 * gap + 34) / 2, all = a + b; g.globalAlpha = o;
@@ -152,7 +152,7 @@ const makeCinema = ({ list, facts, earth, shown, og, out, route, look, lines, di
       ring(v, .015 + age * .09, l.hero ? HOT : ICE, l.hero ? 2.2 : 1.2, o); if (foot && l.hero) { orb(foot[0], foot[1], 42, HOT, o * .7); if (top) stroke(foot, top, '255,235,240', 2, o); }
     }
     g.globalCompositeOperation = 'source-over';
-    const tags = [], name = (p, on) => { const q = place(mul(p.v, 1.002)); if (!q || q[1] < 160 || q[1] > 450) return; const w = on ? 40 : 30, gap = on ? 20 : 7, box = [q[0] + gap, q[1] - 8, q[0] + gap + w, q[1] + 8]; if (box[2] > SW - 6 || tags.some(o => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) return; tags.push(box); g.textAlign = 'left'; g.font = `600 ${on ? 15 : 11.5}px Geist,sans-serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(4,8,12,.8)'; g.strokeText(p.code, box[0], q[1] + 5); g.fillStyle = '#fff'; g.fillText(p.code, box[0], q[1] + 5); };
+    const tags = [], name = (p, on) => { const q = place(mul(p.v, 1.002)); if (!q || q[1] < 160 || q[1] > 450) return; const w = on ? 40 : 30, gap = on ? 20 : 7, box = [q[0] + gap, q[1] - 8, q[0] + gap + w, q[1] + 8]; if (box[2] > SW - 6 || tags.some(o => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) return; tags.push(box); g.textAlign = 'left'; g.font = `600 ${on ? 15 : 11.5}px ${FONT}`; g.lineWidth = 3; g.strokeStyle = 'rgba(4,8,12,.8)'; g.strokeText(p.code, box[0], q[1] + 5); g.fillStyle = '#fff'; g.fillText(p.code, box[0], q[1] + 5); };
     if (S.hero) { name(S.hero.f.b, true); name(S.hero.f.a, true); } else if (x > .6) for (const p of ports.slice(0, 16)) name(p);
     const v = g.createRadialGradient(SW / 2, SH / 2, 230, SW / 2, SH / 2, 400); v.addColorStop(0, '#0000'); v.addColorStop(1, '#0009'); g.fillStyle = v; g.fillRect(0, 0, SW, SH);
     words(T, n, S);

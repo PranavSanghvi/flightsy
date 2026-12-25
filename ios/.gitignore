@@ -1,0 +1,5 @@
+*.xcodeproj
+Flightsy/Info.plist
+build
+Local.xcconfig
+Flightsy/Flightsy.entitlements
