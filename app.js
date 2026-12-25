@@ -37,7 +37,7 @@ const inView = () => flights.filter(f => byYear(f) && (!port || f.from === port 
 
 // ---------- map ----------
 const cv = $('map'), screen_ = cv.getContext('2d'), earth = makeEarth($('earth'));
-const ICE = '143,211,255', HOT = '255,95,126', WHITE = '240,246,250';
+const ICE = '143,211,255', HOT = '255,95,126', WHITE = '240,246,250', GOLD = '242,196,109';
 let cx = screen_, filming = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0, w: 1, h: 1 }, proj, cam, dirty = true, moving = 0, anim = null, tour = null, spots = [], been = new Set(), lastDraw = 0, calm = 0, touched = performance.now(), born = 0;
 const RAD = Math.PI / 180, phone = () => innerWidth <= 860;
 const paint = () => { dirty = true; };
@@ -106,9 +106,9 @@ const draw = now => {
   const order_ = [...lines.values()].sort((a, b) => a.n - b.n);
   for (const [i, l] of order_.entries()) {
     const r = route(l.f.a, l.f.b), end = tour ? 1 : d3.easeCubicOut(Math.min(1, Math.max(0, grow * 1.6 - i / order_.length * .6)));
-    const pts = r.pts.slice(0, Math.max(2, Math.ceil(end * STEPS) + 1)).map(p => place(p, p.up)), a = chosen ? .13 : l.past ? .72 : .8;
+    const pts = r.pts.slice(0, Math.max(2, Math.ceil(end * STEPS) + 1)).map(p => place(p, p.up)), won = tab === 'fly' && !tour && pilot.routes[pair(l.f.from, l.f.to)], a = chosen ? .13 : won ? .95 : tab === 'fly' && !tour ? .34 : l.past ? .72 : .8;
     if (!l.past) cx.setLineDash([2, 6]);
-    glow(pts, l.past ? ICE : WHITE, 1 + Math.min(1.8, (l.n - 1) * .3), a); cx.setLineDash([]);
+    glow(pts, won ? GOLD : l.past ? ICE : WHITE, 1 + Math.min(1.8, (l.n - 1) * .3), a); cx.setLineDash([]);
     if (still.matches || chosen || end < 1 || !l.past) continue;
     // a comet of light runs along each route
     const head = ((now / (2600 + r.far * 2600) + r.phase) % 1) * 1.5 - .1, tail = [];
@@ -292,8 +292,8 @@ const card = f => {
     <span class="ends"><span>${esc(city(f.from))}</span><span>${esc(city(f.to))}</span></span>
     <span class="meta"><span>${mark(f)}${day(f.date, { month: 'short', day: 'numeric' })}, ${esc(name)}</span><span>${f.mi ? dist(f.mi) : ''}</span></span></button>
     ${open ? `<div class="more"><p>${[day(f.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), f.time && 'Scheduled ' + f.time.replace('-', ' to ') + ' local', f.operator && 'Operated by ' + f.operator, f.note].filter(Boolean).map(esc).join('<br>')}</p>
-      ${guest ? '' : `${f.check && flown(f) ? '<p>This one is marked for checking. Did you take it?</p>' : ''}
-      <div class="row">${f.check && flown(f) ? `<button type="button" class="go" data-took="${esc(f.id)}">I took it</button>` : ''}<button type="button" data-edit="${esc(f.id)}">Edit</button><button type="button" data-del="${esc(f.id)}">Delete</button></div>`}</div>` : ''}</div>`;
+      ${guest ? canFly(f) ? `<div class="row"><button type="button" data-fly="${esc(f.id)}">Fly it yourself</button></div>` : '' : `${f.check && flown(f) ? '<p>This one is marked for checking. Did you take it?</p>' : ''}
+      <div class="row">${f.check && flown(f) ? `<button type="button" class="go" data-took="${esc(f.id)}">I took it</button>` : ''}${canFly(f) ? `<button type="button" data-fly="${esc(f.id)}">Fly it yourself</button>` : ''}<button type="button" data-edit="${esc(f.id)}">Edit</button><button type="button" data-del="${esc(f.id)}">Delete</button></div>`}</div>` : ''}</div>`;
 };
 const bars = (rows, fmt, go) => { const top = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v, code]) => `<${go ? `button type="button" data-port="${esc(code)}"` : 'div'} class="b"><span>${esc(k)}</span><em>${fmt(v)}</em><i style="width:${v / top * 100}%"></i></${go ? 'button' : 'div'}>`).join(''); };
 const tallyUp = (list, keys) => { const m = new Map(); for (const f of list) for (const k of keys(f)) if (k) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -347,7 +347,7 @@ const render = () => {
     : demo ? `<span>${guest ? 'Flights shared with you' : 'These are sample flights'}</span><button type="button" id="real">${guest ? 'Open mine' : 'Start my own'}</button>`
     : unsure ? `<span>Showing ${todo} to check</span><button type="button" id="clear">Show all</button>` : `<span>${todo} ${todo === 1 ? 'flight needs' : 'flights need'} a quick check</span><button type="button" id="check">Review</button>`;
   const b = $('body'), top = b.scrollTop, focus = document.activeElement?.closest?.('#body [data-f]')?.dataset.f;
-  b.innerHTML = tab === 'flights' ? flightsHTML() : statsHTML(); b.scrollTop = top;
+  b.innerHTML = tab === 'flights' ? flightsHTML() : tab === 'fly' ? flyHTML() : statsHTML(); b.scrollTop = top;
   if (focus) [...b.querySelectorAll('[data-f]')].find(e => e.dataset.f === focus)?.focus({ preventScroll: true });
   paint();
 };
@@ -393,9 +393,9 @@ const openForm = (f, vals) => {
   for (const k of FORM) { const v = (vals || f || {})[k] || ''; $('f-' + k).value = (k === 'from' || k === 'to') && A(v) ? `${v} ${city(v)}` : v; }
   $('s-from').innerHTML = $('s-to').innerHTML = ''; if (!$('dlg').open) $('dlg').showModal();
 };
-for (const k of ['from', 'to']) {
-  $('f-' + k).addEventListener('input', e => { $('s-' + k).innerHTML = resolve(e.target.value) && e.target.value.trim().length > 3 ? '' : search(e.target.value).map(a => `<button type="button" data-c="${esc(a.code)}">${esc(a.code)} ${esc(a.city || a.name)}, ${esc(a.cc)}</button>`).join(''); });
-  $('s-' + k).addEventListener('click', e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; $('f-' + k).value = `${c} ${city(c)}`; $('s-' + k).innerHTML = ''; $(k === 'from' ? 'f-to' : 'f-airline').focus(); });
+for (const [k, id, go] of [['from', 'f-from', 'f-to'], ['to', 'f-to', 'f-airline'], ['g-from', 'g-from', 'g-to'], ['g-to', 'g-to', 'g-to']]) {
+  $(id).addEventListener('input', e => { $('s-' + k).innerHTML = resolve(e.target.value) && e.target.value.trim().length > 3 ? '' : search(e.target.value).map(a => `<button type="button" data-c="${esc(a.code)}">${esc(a.code)} ${esc(a.city || a.name)}, ${esc(a.cc)}</button>`).join(''); });
+  $('s-' + k).addEventListener('click', e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; $(id).value = `${c} ${city(c)}`; $('s-' + k).innerHTML = ''; $(go).focus(); });
 }
 $('f-number').addEventListener('change', e => { const v = e.target.value = e.target.value.toUpperCase().replace(/\s+/g, ''), a = AIRLINES[v.slice(0, 2)]; if (a && !$('f-airline').value) $('f-airline').value = a; });
 const submit = async again => {
@@ -427,6 +427,8 @@ $('q').addEventListener('input', e => { query = e.target.value; render(); });
 $('body').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, get = i => flights.find(f => f.id === i);
   if (d.f) { stopTour(); sel = sel === d.f ? null : d.f; render(); const f = get(sel); if (phone() && sheet === 'high') setSheet('mid'); if (f?.mi) fit([f]); else if (!sel) bake(); }
+  else if (d.fly) takeOff(get(d.fly));
+  else if (d.do === 'today') takeOff(todays()); else if (d.do === 'any') { $('anyerr').textContent = ''; $('any').showModal(); }
   else if (d.edit) openForm(get(d.edit));
   else if (d.del) remove(get(d.del));
   else if (d.took) { b.disabled = true; if (await put({ ...get(d.took), check: false })) toast('Marked as flown'); else b.disabled = false; }
@@ -598,6 +600,56 @@ $('shsave').addEventListener('click', () => { const a = document.createElement('
 $('shcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); $('shsay').textContent = 'Link copied.'; } catch { made.error = 'The link could not be copied.'; drawShare(); } });
 $('shclose').addEventListener('click', () => $('sh').close());
 $('sh').addEventListener('close', closeShare);
+
+// ---------- fly it yourself ----------
+// Scores stay in this browser. A route counts as flown in either direction.
+const pilot = { miles: 0, landings: 0, routes: {}, mute: false, invert: false }; try { const p = JSON.parse(store.get('pilot-v1')); if (p && typeof p.routes === 'object') Object.assign(pilot, p); } catch {}
+const pair = (x, y) => [x, y].sort().join('-'), keep = () => store.set('pilot-v1', JSON.stringify(pilot)), canFly = f => f.mi >= 50;
+const RANKS = [[0, 'Student pilot'], [2500, 'Private pilot'], [15000, 'First officer'], [50000, 'Captain'], [150000, 'Senior captain']], rankAt = m => d3.bisectRight(RANKS.map(r => r[0]), m) - 1;
+const DAILY = ['LIS GIG', 'SFO HNL', 'JFK KEF', 'LHR JFK', 'DEL KTM', 'JNB CPT', 'ZRH NCE', 'SEA ANC', 'DXB MLE', 'CDG RAK', 'HKG DPS', 'OSL TOS', 'LIM CUZ', 'ATH JTR', 'MIA SJU', 'SYD ZQN', 'NRT SIN', 'SCL PUQ', 'CAI NBO', 'YVR YYC', 'MEX CUN', 'IST TBS', 'BOM GOI', 'EZE USH', 'LAX PPT', 'MAD TFN', 'PER SIN', 'BOS YHZ', 'ARN KEF', 'ICN CTS', 'GVA FNC'].map(s => s.split(' '));
+const seedOf = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+const todays = () => { const list = DAILY.filter(([x, y]) => A(x) && A(y)), d = today(), [from, to] = list[Math.round(days(d)) % list.length]; return { ...enrich({ from, to }), daily: d }; };
+const barsOf = r => r ? `<span class="bars_" role="img" aria-label="${r.bars} of 3 bars">${[1, 2, 3].map(n => `<i class="${n <= r.bars ? 'on' : ''}"></i>`).join('')}</span>` : '';
+// One flight for each route in view: the latest one taken, or the next one booked.
+const myRoutes = () => [...d3.rollup(inView().filter(canFly).sort(order), v => v.findLast(flown) || v[0], f => pair(f.from, f.to)).values()].reverse();
+const flyHTML = () => {
+  const at = rankAt(pilot.miles), up = RANKS[at + 1], list = myRoutes(), won = list.filter(f => pilot.routes[pair(f.from, f.to)]), left = list.filter(f => !won.includes(f)), day_ = todays(), best = pilot.today?.date === day_.daily ? pilot.today : null;
+  const row = f => { const r = pilot.routes[pair(f.from, f.to)]; return `<div class="r"><div><b>${esc(f.from)} to ${esc(f.to)}</b><small>${esc(city(f.from))} to ${esc(city(f.to))}, ${dist(f.mi)}</small></div><span class="got">${r ? `${barsOf(r)}<br>Best ${r.best}` : ''}</span><button type="button" data-fly="${esc(f.id)}" aria-label="Fly ${esc(f.from)} to ${esc(f.to)}">Fly</button></div>`; };
+  return `<div class="grid"><div class="c all pilot"><h3>${RANKS[at][1]}</h3><div class="big">${dist(pilot.miles)}</div>${up ? `<div class="moon"><i style="width:${(pilot.miles - RANKS[at][0]) / (up[0] - RANKS[at][0]) * 100}%"></i></div><p>${pilot.landings ? `Flown by hand in ${count_(pilot.landings, 'landing')}. ` : 'Take off, cruise and land it yourself. '}${dist(up[0] - pilot.miles)} to ${up[1].toLowerCase()}</p>` : `<p style="margin-top:8px">Flown by hand in ${count_(pilot.landings, 'landing')}</p>`}</div></div>
+    <h2>Today’s route</h2><div class="r all_"><div><b>${day_.from} to ${day_.to}</b><small>${esc(city(day_.from))} to ${esc(city(day_.to))}, ${dist(day_.mi)}</small></div><span class="got">${best ? `${barsOf(best)}<br>Best ${best.best}` : ''}</span><button type="button" class="go" data-do="today">Fly</button></div>
+    ${left.length ? `<h2>Your routes to fly<span>${won.length} of ${list.length} flown</span></h2>${left.map(row).join('')}` : ''}${won.length ? `<h2>${left.length ? 'Flown by you' : 'You have flown every route here'}<span>${count_(won.length, 'route')}</span></h2>${won.map(row).join('')}` : ''}
+    ${list.length ? '' : '<p class="foot">Add your flights and each route you have taken shows up here to fly.</p>'}<div class="row" style="margin-top:14px"><button type="button" data-do="any">Fly anywhere</button></div>
+    <p class="foot">Routes you land turn gold on the map. The light matches the date and time of your flight. Scores are saved in this browser.</p>`;
+};
+// The tail takes the airline's color: the strongest color in its logo.
+const tailColor = async f => {
+  const n = (f.number || '').slice(0, 2).toUpperCase(), c = CODES.get((f.airline || '').trim().toLowerCase()) || (AIRLINES[n] ? n : ''), plain_ = [.36, .68, .88]; if (!c) return plain_;
+  if (LIVERY[c]) { const h = LIVERY[c]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); }
+  try {
+    const i = new Image(); i.src = `logos/${c}.png`; await i.decode(); const g = document.createElement('canvas').getContext('2d'); g.canvas.width = g.canvas.height = 32; g.drawImage(i, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data, bins = new Map();
+    for (let p = 0; p < d.length; p += 4) { const [r, gr, b, al] = d.subarray(p, p + 4), strong = (Math.max(r, gr, b) - Math.min(r, gr, b)) * al / 255; if (strong < 40) continue; const k = [r, gr, b].map(v => v >> 6).join(), s = bins.get(k) || [0, 0, 0, 0]; s[0] += r * strong; s[1] += gr * strong; s[2] += b * strong; s[3] += strong; bins.set(k, s); }
+    const top = d3.greatest(bins.values(), s => s[3]); return top ? top.slice(0, 3).map(v => v / top[3] / 255) : plain_;
+  } catch { return plain_; }
+};
+// Times are saved as local time, so longitude gives a close enough clock for where the sun was. No time means 10 in the morning, and no date means now.
+const leaving = f => { if (!f.date) return Date.now(); const [, h, m] = /^(\d\d?):(\d\d)/.exec(f.time || '') || [0, 10, 0]; return Date.parse(f.date + 'T00:00:00Z') + (+h * 60 + +m - f.a.ll[0] * 4) * 6e4; };
+let flying = false;
+const takeOff = async f => {
+  if (flying || !f?.a || !f.b || !canFly(f)) return; flying = true; stopTour(); bake(); filming = true; const at = rankAt(pilot.miles), k = pair(f.from, f.to), tries = pilot.routes[k]?.n || 0;
+  const closed = () => { flying = filming = false; render(); paint(); }, rest = myRoutes().filter(x => pair(x.from, x.to) !== k), then = rest.find(x => !pilot.routes[pair(x.from, x.to)]);
+  try {
+    const color = tailColor(f); if (typeof makeFly === 'undefined') await Promise.all(['pilot.js', 'sky.js', 'fly.js'].map(script));
+    await makeFly({ a: f.a, b: f.b, mi: f.mi, when: leaving(f), tint: await color, seed: seedOf(f.daily || k + tries), level: f.daily ? .35 : at / (RANKS.length - 1), calm: still.matches, metric: km, names: [city(f.from), city(f.to)], closed,
+      prefs: { get mute() { return pilot.mute; }, get invert() { return pilot.invert; }, set: v => { Object.assign(pilot, v); keep(); } }, next: { again: () => takeOff(f), go: then && (() => takeOff(then)) },
+      landed: r => {
+        const old = pilot.routes[k], better = d => !d || r.score > d.best, note = []; pilot.miles += f.mi; pilot.landings++; pilot.routes[k] = { best: Math.max(r.score, old?.best || 0), bars: Math.max(r.bars, old?.bars || 0), n: tries + 1 };
+        if (f.daily && (pilot.today?.date !== f.daily || better(pilot.today))) pilot.today = { date: f.daily, best: r.score, bars: r.bars }; keep(); const now = rankAt(pilot.miles);
+        if (now > at) note.push(`You made ${RANKS[now][1].toLowerCase()}.`); if (!old) note.push('This route is now gold on your map.'); else if (better(old)) note.push(`New best, up from ${old.best}.`); return note.join(' ');
+      } });
+  } catch (e) { console.error(e); if ($('fly').open) $('fly').close(); closed(); toast('The plane did not load. Check your connection and try again.'); }
+};
+$('anyform').addEventListener('submit', e => { e.preventDefault(); const from = resolve($('g-from').value), to = resolve($('g-to').value), f = from && to && enrich({ from, to }); $('anyerr').textContent = !from ? 'Choose a departure airport from the list.' : !to ? 'Choose an arrival airport from the list.' : from === to ? 'The two airports are the same.' : !canFly(f) ? 'Those two are too close together. Pick airports at least 50 miles apart.' : ''; if ($('anyerr').textContent) return; $('any').close(); takeOff(f); });
+$('anyclose').addEventListener('click', () => $('any').close());
 
 // ---------- start ----------
 const prepare = t => {

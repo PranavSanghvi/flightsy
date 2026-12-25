@@ -44,9 +44,10 @@
       <div role="group" aria-label="View" id="tabs">
         <button id="t-flights" type="button" data-tab="flights">Flights</button>
         <button id="t-stats" type="button" data-tab="stats">Stats</button>
+        <button id="t-fly" type="button" data-tab="fly">Fly</button>
       </div>
       <button id="acct" type="button" aria-label="Account and data"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
-      <button id="add" type="button" class="go"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add flight</button>
+      <button id="add" type="button" class="go"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add flight</span></button>
     </div>
     <div id="years" role="group" aria-label="Year"></div>
     <div id="note" role="status" hidden></div>
@@ -95,6 +96,32 @@
   <div id="bar_" hidden><i></i></div>
   <p id="shsay" role="status"></p>
   <div class="acts"><button id="shmake" type="button" class="go">Make video</button><button id="shsend" type="button" class="go">Share</button><button id="shcopy" type="button">Copy link</button><button id="shsave" type="button">Save</button><button id="shclose" type="button">Close</button></div>
+</dialog>
+<dialog id="any" aria-labelledby="anyt">
+  <form id="anyform" autocomplete="off" novalidate>
+    <h2 id="anyt">Fly anywhere</h2>
+    <div class="two">
+      <div class="ap"><label>From<input id="g-from" placeholder="City or code"></label><div class="sug" id="s-g-from"></div></div>
+      <div class="ap"><label>To<input id="g-to" placeholder="City or code"></label><div class="sug" id="s-g-to"></div></div>
+    </div>
+    <p id="anyerr" role="alert"></p>
+    <div class="acts"><button class="go" type="submit">Take off</button><button id="anyclose" type="button">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="fly" aria-label="Fly it yourself">
+  <canvas id="flycv" tabindex="0" aria-label="View from behind your plane. Arrow keys steer, up climbs, Space is full power, Escape pauses."></canvas>
+  <div id="flyfog"></div>
+  <div id="flytop"><span id="flyfrom"></span><div id="flyline"><div id="flyticks"></div><b id="flyat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-1 0-1.6 1-1.6 2.6V9L2 14v2l8.4-2.6V19L8 20.8V22l4-1 4 1v-1.2L13.6 19v-5.6L22 16v-2l-8.4-5V4.6C13.6 3 13 2 12 2z"/></svg></b></div><span id="flyto"></span></div>
+  <p id="flystreak"></p>
+  <button id="flymenu" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="flyquit" type="button">Cancel</button>
+  <div id="flysay" role="status" hidden></div>
+  <dl id="flynow"><div><dt>Speed</dt><dd><b id="flyspeed">0</b> kt</dd></div><div><dt>Altitude</dt><dd><b id="flyalt">0</b> ft</dd></div><div><dt>Rings</dt><dd><b id="flyrings">0</b></dd></div><div><dt>Comfort</dt><dd><b id="flycomfort">100%</b></dd></div></dl>
+  <div id="flystick" hidden><i></i></div>
+  <div id="flypause" class="flycard" hidden><h2>Paused</h2><p>Arrow keys or WASD steer, and Space is full power. On a phone, hold and drag anywhere.</p>
+    <div class="acts"><button id="flyresume" type="button" class="go">Keep flying</button><button id="flyleave" type="button">Leave</button></div><div class="acts"><button id="flymute" type="button"><span>Sound on</span></button><button id="flyinvert" type="button">Invert up and down</button></div></div>
+  <div id="flyfail" class="flycard" role="alert" hidden><h2>Try that landing again</h2><p id="flywhy"></p><div class="acts"><button id="flyretry" type="button" class="go">Try again</button><button id="flyleave2" type="button">Leave</button></div></div>
+  <div id="flydone" class="flycard" hidden><h2 id="flywhere"></h2><div id="flytotal"><b id="flyscore"></b><div id="flybars" role="img"></div></div><div id="flyrows"></div><p id="flynote"></p><div class="acts"><button id="flynext" type="button" class="go">Next route</button><button id="flyagain" type="button">Fly again</button><button id="flyclose" type="button">Done</button></div></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 
