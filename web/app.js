@@ -6,10 +6,8 @@ const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth(
 const day = (s, o) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', o); };
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const still = matchMedia('(prefers-reduced-motion:reduce)');
+const FONT = window.FLIGHTSY_APP ? 'system-ui,sans-serif' : 'Geist,sans-serif'; // for the words drawn on the map, pictures and videos
 const EARTH = 3958.8, AROUND = 24901;
-const AIRLINES = {AA: 'American', AC: 'Air Canada', AF: 'Air France', AI: 'Air India', AM: 'Aeromexico', AS: 'Alaska', AY: 'Finnair', B6: 'JetBlue', BA: 'British Airways', CX: 'Cathay Pacific', DL: 'Delta', EK: 'Emirates', EY: 'Etihad', F9: 'Frontier', FR: 'Ryanair', G4: 'Allegiant', HA: 'Hawaiian', IB: 'Iberia', '6E': 'IndiGo', JL: 'Japan Airlines', KE: 'Korean Air', KL: 'KLM', LH: 'Lufthansa', LX: 'SWISS', NH: 'ANA', NK: 'Spirit', NZ: 'Air New Zealand', QF: 'Qantas', QR: 'Qatar Airways', SK: 'SAS', SQ: 'Singapore Airlines', TK: 'Turkish Airlines', TP: 'TAP Air Portugal', U2: 'easyJet', UA: 'United', UK: 'Vistara', UL: 'SriLankan', VS: 'Virgin Atlantic', WN: 'Southwest', WS: 'WestJet', S2: 'JetLite', WW: 'WOW air'};
-// Logos are in logos/, by airline code. These three have none, so they get a tile with their code. A second color is for text that is not white.
-const LIVERY = {UK: '#4b1d52 #d9b36a', S2: '#1c3f94', WW: '#a3238e'};
 const CODES = new Map(Object.entries(AIRLINES).map(([c, n]) => [n.toLowerCase(), c]));
 const mark = f => {
   const n = (f.number || '').slice(0, 2).toUpperCase(), c = CODES.get((f.airline || '').trim().toLowerCase()) || (AIRLINES[n] ? n : ''), [bg, ink = '#fff'] = (LIVERY[c] || '').split(' ');
@@ -143,7 +141,7 @@ const draw = now => {
   }
   for (const { c, x, y, r, on } of [...spots].sort((a, b) => b.on - a.on)) {
     if (chosen && !on) continue;
-    cx.font = `600 ${on ? 17 : 13}px Geist,sans-serif`;
+    cx.font = `600 ${on ? 17 : 13}px ${FONT}`;
     const w = cx.measureText(c).width, hits = b => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])
       || spots.some(o => o.c !== c && o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r > b[1] && o.y - o.r < b[3]);
     const sides = [x + r + 6, x - r - 6 - w].map(l => [l, y - 9, l + w, y + 9]), b = sides.find(b => !hits(b)) || (on && sides[0]);
@@ -300,7 +298,7 @@ const tallyUp = (list, keys) => { const m = new Map(); for (const f of list) for
 const flightsHTML = () => {
   const q = query.trim().toLowerCase(), hit = f => !q || [f.from, f.to, city(f.from), city(f.to), f.a && region.of(f.a.cc), f.b && region.of(f.b.cc), f.airline, f.operator, f.number, f.date, f.note].join(' ').toLowerCase().includes(q);
   const list = inView().filter(hit), next = list.filter(f => !flown(f)).sort(order), past = list.filter(flown).sort((a, b) => order(b, a));
-  if (!list.length) return `<div class="empty">${flights.length ? 'No flights match. Clear the search or pick another year.' : 'No flights yet. Add your first one and watch it appear on the globe.<div class="row"><button type="button" class="go" data-do="add">Add a flight</button><button type="button" data-do="import">Import CSV</button><button type="button" data-do="sample">See a sample</button></div>'}</div>`;
+  if (!list.length) return `<div class="empty">${flights.length ? 'No flights match. Clear the search or pick another year.' : 'No flights yet. Add your first one and watch it appear on the globe.<div class="row"><button type="button" class="go" data-do="add">Add a flight</button><button type="button" data-do="import">Import CSV</button><button type="button" data-do="sample">See a sample</button></div><p class="hint">Use Flighty? In its settings, open Account Data, choose Export Your Flights, then import that file here.</p>'}</div>`;
   const group = (t, l) => `<h2>${esc(t)}<span>${l.length} ${l.length === 1 ? 'flight' : 'flights'}, ${dist(d3.sum(l, f => f.mi))}</span></h2>${l.map(card).join('')}`;
   return (next.length ? group('Upcoming', next) : '') + d3.groups(past, f => f.date.slice(0, 4)).map(([y, l]) => group(y, l)).join('');
 };
@@ -376,8 +374,6 @@ const remove = async f => {
   if (demo) { show(flights.filter(x => x.id !== f.id)); return; }
   if (await write(() => db.remove(f.id))) { sel = null; show(flights.filter(x => x.id !== f.id)); toast('Flight deleted', 'Undo', () => put(f)); }
 };
-// Made-up trips for people who want to look around first. They are never saved.
-const SAMPLE = [['2024-03-09', 'United', 'UA901', 'SFO', 'LHR'], ['2024-03-17', 'British Airways', 'BA285', 'LHR', 'SFO'], ['2024-07-02', 'Delta', 'DL422', 'JFK', 'LAX'], ['2024-10-11', 'Japan Airlines', 'JL1', 'SFO', 'HND'], ['2024-10-20', 'Singapore Airlines', 'SQ637', 'NRT', 'SIN'], ['2024-10-28', 'Qantas', 'QF2', 'SIN', 'SYD'], ['2024-11-09', 'Qantas', 'QF11', 'SYD', 'LAX'], ['2025-02-14', 'Air France', 'AF83', 'SFO', 'CDG'], ['2025-02-20', 'Air France', 'AF1204', 'CDG', 'FCO'], ['2025-02-27', 'Emirates', 'EK98', 'FCO', 'DXB'], ['2025-03-03', 'Emirates', 'EK763', 'DXB', 'JNB'], ['2025-03-12', 'Emirates', 'EK764', 'JNB', 'DXB'], ['2025-06-21', 'LATAM', 'LA505', 'MIA', 'SCL'], ['2025-07-01', 'LATAM', 'LA704', 'SCL', 'MAD'], ['2025-09-05', 'Icelandair', 'FI614', 'JFK', 'KEF']].map((r, i) => ({ id: 'sample-' + i, date: r[0], airline: r[1], number: r[2], from: r[3], to: r[4] }));
 
 // ---------- form ----------
 const FORM = ['date', 'number', 'from', 'to', 'airline', 'note'], fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -445,13 +441,14 @@ $('tabs').addEventListener('click', () => { if (phone() && sheet === 'low') setS
 // ---------- account and data ----------
 const saveCSV = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([CSV.write(flights.slice().sort(order))], { type: 'text/csv' })); a.download = 'flightsy.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const drawMe = () => {
-  const u = db.user; $('acct').classList.toggle('in', !!u); $('gin').hidden = !db.accounts || !!u; $('out').hidden = $('danger').hidden = !u; $('sure').hidden = true; $('meerr').textContent = '';
+  const u = db.user; $('acct').classList.toggle('in', !!u); $('gin').hidden = !db.accounts || !!u; $('gap').hidden = !db.apple || !!u; $('out').hidden = $('danger').hidden = !u; $('sure').hidden = true; $('meerr').textContent = '';
   $('mewho').textContent = u ? `Signed in as ${u.email}. Your flights sync to every device you sign in on.` : db.accounts ? 'Your flights are saved in this browser only. Sign in to keep them safe and see them on every device.' : 'Your flights are saved in this browser only. Download a CSV to back them up or move them to another device.';
 };
 const trying = async (btn, fn) => { btn.disabled = true; $('meerr').textContent = ''; try { await fn(); } catch (e) { console.error(e); $('meerr').textContent = 'That did not work. Check your connection and try again.'; } btn.disabled = false; };
 $('acct').addEventListener('click', () => { drawMe(); $('me').showModal(); });
 $('meclose').addEventListener('click', () => $('me').close());
-$('gin').addEventListener('click', e => trying(e.currentTarget, db.google));
+$('gin').addEventListener('click', e => trying(e.currentTarget, () => db.signIn('google')));
+$('gap').addEventListener('click', e => trying(e.currentTarget, () => db.signIn('apple')));
 $('out').addEventListener('click', e => trying(e.currentTarget, async () => { await db.signOut(); $('me').close(); }));
 $('kill').addEventListener('click', () => { $('sure').hidden = false; $('kill2').focus(); });
 $('kill2').addEventListener('click', e => trying(e.currentTarget, async () => { await db.deleteAccount(); $('me').close(); toast('Your account and flights are deleted'); }));
@@ -460,12 +457,13 @@ $('imp').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return; $('me').close();
   try {
-    if (file.size > 2e6) throw Error('That file is too large.');
-    const { list, bad } = CSV.read(await file.text(), c => !!A(c)), have = new Set(demo ? [] : flights.map(f => [f.date, f.number, f.from, f.to].join()));
-    const add = list.filter(f => { const k = [f.date, f.number, f.from, f.to].join(); return !have.has(k) && have.add(k); });
+    if (file.size > 8e6) throw Error('That file is too large.');
+    let rows = CSV.rows(await file.text()); const flighty = CSV.isFlighty(rows);
+    if (flighty) { if (typeof fromFlighty === 'undefined') await script('flighty.js').catch(() => { throw Error('That did not load. Check your connection and try again.'); }); rows = fromFlighty(rows, AIRLINES, CSV.head); }
+    const { list, bad } = CSV.read(rows, c => !!A(c)), add = CSV.fresh(list, demo ? [] : flights, flighty), off = rows.filter(r => !r).length;
     if (add.length) { turn++; try { await db.putMany(add); } catch (err) { throw Error(problem(err)); } demo = false; year = 'all'; sel = port = null; await refresh(true); }
     const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`, same = list.length - add.length;
-    toast([`${n(add.length, 'flight')} added`, same && `${same} already here`, bad.length && `${n(bad.length, 'row')} skipped (line ${bad.slice(0, 5).join(', ')})`].filter(Boolean).join(', '));
+    toast([`${n(add.length, 'flight')} added`, same && `${same} already here`, off && `${off} canceled left out`, bad.length && `${n(bad.length, 'row')} skipped (line ${bad.slice(0, 5).join(', ')})`].filter(Boolean).join(', '));
   } catch (err) { toast(err.message || 'That file could not be read.'); }
 });
 
@@ -489,7 +487,7 @@ const shoot = (list, i, t, v, now, words) => {
   } finally { [W, H, dpr, C, cx, tour, sel, detail] = keep; Object.assign(view, keep[8]); paint(); }
   og.setTransform(SX, 0, 0, SX, 0, 0); og.textAlign = 'center';
   for (const [y0, y1] of [[190, 0], [470, SH]]) { const g = og.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#05070a00'); g.addColorStop(.6, '#05070acc'); og.fillStyle = g; og.fillRect(0, Math.min(y0, y1), SW, Math.abs(y1 - y0)); }
-  const say = (text, y, size, weight, color) => { og.font = `${weight} ${size}px Geist,sans-serif`; const wide = og.measureText(text).width; if (wide > 316) og.font = `${weight} ${size * 316 / wide}px Geist,sans-serif`; og.fillStyle = color; og.fillText(text, SW / 2, y); };
+  const say = (text, y, size, weight, color) => { og.font = `${weight} ${size}px ${FONT}`; const wide = og.measureText(text).width; if (wide > 316) og.font = `${weight} ${size * 316 / wide}px ${FONT}`; og.fillStyle = color; og.fillText(text, SW / 2, y); };
   say(words[0], 98, 15, 600, '#8fd3ff'); say(words[1], 145, 48, 600, '#fff'); say(words[2], 508, 21, 600, '#fff'); say(words[3], 530, 15, 500, '#b4bcc4'); say('flightsy', 556, 13, 600, '#8fd3ff');
 };
 const endWords = (l, s) => l.length === 1 ? [day(l[0].date, { month: 'long', year: 'numeric' }), dist(s.mi), `${city(l[0].from)} to ${city(l[0].to)}`, l[0].airline || ''] : [s.years, dist(s.mi), count_(l.length, 'flight'), `${count_(s.airports, 'airport')}, ${s.lands} ${s.lands === 1 ? 'country' : 'countries'}`];
@@ -510,19 +508,32 @@ const encoderFor = async () => {
   for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: out.width, height: out.height, bitrate: 8e6, framerate: 30 }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {} }
   return null;
 };
-const direct = (list, s) => makeCinema({ list, facts: s, earth, shown: $('earth'), og, out, route, look, dist, city, SW, SH, SX, lines: {
+const direct = (list, s) => makeCinema({ list, facts: s, earth, shown: $('earth'), og, out, route, look, dist, city, SW, SH, SX, FONT, lines: {
   date: day(list[0].date, { month: 'long', year: 'numeric' }),
   brag: s.mi >= AROUND ? `${(s.mi / AROUND).toFixed(1)} times around the Earth` : list.length === 1 ? [list[0].airline, `about ${Math.round(s.mi / 500 + .6)} hours in the air`].filter(Boolean).join(', ') : `${Math.round(s.mi / AROUND * 100)}% of the way around the Earth`,
 } });
-const film = async (list, id, progress) => {
+// Turns the frames drawn on `out` into a video file. The iPhone app brings its own, with the same three functions.
+const recorder = async FPS => {
   const config = await encoderFor(); if (!config) throw Error('unsupported');
   if (!window.Mp4Muxer) await script('vendor/mp4-muxer.js');
-  // The flat map has no globe to fly round, so it keeps the simpler video.
-  const flat = view.flat || !earth || earth.lost; if (!flat) { if (typeof makeCinema === 'undefined') await script('cinema.js'); await earth.pictures?.catch(() => {}); }
-  const s = facts(list), many = list.length > 12, FPS = 30, cinema = flat ? null : direct(list, s), fly = Math.max(4500, Math.min(26000, list.length * 450)), total = Math.round((cinema ? cinema.seconds : (fly + 3500) / 1000) * FPS);
-  const cost = list.map(f => Math.sqrt(f.mi + 150)), ends = [...d3.cumsum(cost)].map(c => c / d3.sum(cost) * fly), before = [0, ...d3.cumsum(list, f => f.mi)];
   const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: out.width, height: out.height, frameRate: FPS }, fastStart: 'in-memory' });
   let broken = null; const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { broken = e; } }); enc.configure(config);
+  return {
+    add: async (n, wanted) => {
+      const frame_ = new VideoFrame(out, { timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(frame_, { keyFrame: n % 60 === 0 }); frame_.close();
+      do await new Promise(r => setTimeout(r)); while (enc.encodeQueueSize > 4 && !broken && wanted());
+      if (broken) throw broken;
+    },
+    finish: async () => { await enc.flush(); muxer.finalize(); return new File([muxer.target.buffer], 'flightsy.mp4', { type: 'video/mp4' }); },
+    close: () => { if (enc.state !== 'closed') enc.close(); },
+  };
+};
+const film = async (list, id, progress, record = recorder) => {
+  const FPS = 30, rec = await record(FPS);
+  // The flat map has no globe to fly round, so it keeps the simpler video.
+  const flat = view.flat || !earth || earth.lost; if (!flat) { if (typeof makeCinema === 'undefined') await script('cinema.js'); await earth.pictures?.catch(() => {}); }
+  const s = facts(list), many = list.length > 12, cinema = flat ? null : direct(list, s), fly = Math.max(4500, Math.min(26000, list.length * 450)), total = Math.round((cinema ? cinema.seconds : (fly + 3500) / 1000) * FPS);
+  const cost = list.map(f => Math.sqrt(f.mi + 150)), ends = [...d3.cumsum(cost)].map(c => c / d3.sum(cost) * fly), before = [0, ...d3.cumsum(list, f => f.mi)];
   const closeness = f => view.flat ? (many ? 1.7 : 2.2) : many ? 1.12 : Math.max(1.05, Math.min(2.4, 1.5 / Math.sqrt(Math.max(.2, f.mi / 2400))));
   const v = { lon: list[0].a.ll[0], lat: list[0].a.ll[1], k: closeness(list[0]) }, last = wholeView(list); let from = null, turn;
   try {
@@ -538,21 +549,19 @@ const film = async (list, id, progress) => {
         const e = d3.easeCubicInOut(Math.min(1, (ms - fly) / 1300)), g = turn(e);
         shoot(list, list.length, 0, { lon: g[0], lat: g[1], k: from.k * Math.pow(last.k / from.k, e) }, 4e5 + ms, endWords(list, s));
       }
-      const frame_ = new VideoFrame(out, { timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(frame_, { keyFrame: n % 60 === 0 }); frame_.close();
-      do await new Promise(r => setTimeout(r)); while (enc.encodeQueueSize > 4 && !broken && id === job);
-      if (broken) throw broken; if (id !== job) return null; progress((n + 1) / total);
+      await rec.add(n, () => id === job); if (id !== job) return null; progress((n + 1) / total);
     }
-    await enc.flush(); muxer.finalize(); return new File([muxer.target.buffer], 'flightsy.mp4', { type: 'video/mp4' });
-  } finally { if (enc.state !== 'closed') enc.close(); }
+    return await rec.finish();
+  } finally { rec.close(); }
 };
 // A shared link carries the flights inside itself, after the #, which browsers never send to a server.
 const b64 = { to: u => btoa(Array.from(u, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), from: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) };
 const days = s => Date.parse(s + 'T00:00:00Z') / 864e5;
-const pack = async list => {
+const pack = async (list, site = new URL('.', document.baseURI).href) => {
   if (!window.CompressionStream) return ''; const names = [...new Set(list.map(f => f.airline))]; let at = 0;
   const rows = list.map(f => { const d = days(f.date), r = (d - at).toString(36) + f.from + f.to + names.indexOf(f.airline).toString(36); at = d; return r; });
   const zip = new Response(new Blob([JSON.stringify([names, rows.join()])]).stream().pipeThrough(new CompressionStream('deflate-raw')));
-  return new URL('.', document.baseURI).href.replace(/\/$/, '') + '#m=' + b64.to(new Uint8Array(await zip.arrayBuffer()));
+  return site.replace(/\/$/, '') + '#m=' + b64.to(new Uint8Array(await zip.arrayBuffer()));
 };
 const unpack = async hash => {
   if (hash.length > 60000) throw Error('too long');
@@ -598,6 +607,27 @@ $('shsave').addEventListener('click', () => { const a = document.createElement('
 $('shcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); $('shsay').textContent = 'Link copied.'; } catch { made.error = 'The link could not be copied.'; drawShare(); } });
 $('shclose').addEventListener('click', () => $('sh').close());
 $('sh').addEventListener('close', closeShare);
+// The iPhone app makes its videos, pictures and links with this same code, in a web view nobody sees (ios/Flightsy/Studio.swift).
+if (window.FLIGHTSY_APP) window.studio = (() => {
+  const post = m => window.webkit.messageHandlers.studio.postMessage(m);
+  const open = async o => {
+    for (let i = 0; !low || !high; i++) { if (i > 200) throw Error('map'); await new Promise(r => setTimeout(r, 50)); }
+    await earth?.pictures?.catch(() => {}); km = o.km; demo = true; sel = port = null; year = 'all'; setLook(o.look); show(o.list); drawMask();
+    const list = picked(); if (!list.length) throw Error('empty'); return list;
+  };
+  // The video encoder in a web view may never answer, so the app gets each frame as a picture and writes the video itself. It replies when it wants the next one.
+  const shot = quality => new Promise((ok, no) => out.toBlob(b => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(b); }, 'image/jpeg', quality));
+  const record = async () => ({ add: async () => window.webkit.messageHandlers.frame.postMessage(await shot(.95)), finish: async () => true, close: () => {} });
+  return {
+    picture: async o => { const list = await open(o); still_(list); return shot(.93); },
+    video: async o => {
+      const list = await open(o), id = ++job; filming = true;
+      try { return !!await film(list, id, p => post({ progress: p }), record); } finally { if (id === job) filming = false; }
+    },
+    link: async o => pack(await open(o), o.site),
+    stop: () => { job++; },
+  };
+})();
 
 // ---------- start ----------
 const prepare = t => {

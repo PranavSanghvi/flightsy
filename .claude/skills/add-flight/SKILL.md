@@ -18,7 +18,7 @@ Make one row per leg. A trip from Chicago to Paris through New York is two rows.
 | `date` | Yes | `YYYY-MM-DD`, the local departure date |
 | `from`, `to` | Yes | Three-letter airport codes |
 | `number` | If known | Airline code and number with no space: `DL100` |
-| `airline` | If known | The name used in `AIRLINES` in `app.js`: `Delta`, not `Delta Air Lines` |
+| `airline` | If known | The name used in `AIRLINES` in `web/shared.js`: `Delta`, not `Delta Air Lines` |
 | `operator` | No | Only when another airline flew the plane |
 | `time` | No | Local departure and arrival: `18:30-08:15+1` (`+1` means it landed the next day) |
 | `note` | No | Short text |
@@ -69,4 +69,4 @@ Ask before you delete a flight. **Undo** shows only briefly.
 
 ## New airlines
 
-An airline missing from `AIRLINES` in `app.js` still works, but shows a small plane instead of a logo. To add one, put its code and name in `AIRLINES`, then either add `logos/CODE.png` or give it a color in `LIVERY`. It needs one of the two. That is a code change to the live site, so ask first.
+An airline missing from `AIRLINES` in `web/shared.js` still works, but shows a small plane instead of a logo. To add one, put its code and name in `AIRLINES`, then either add `web/logos/CODE.png` or give it a color in `LIVERY`. It needs one of the two. That is a code change to the live site, so ask first.

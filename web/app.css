@@ -105,11 +105,11 @@ label{display:grid;gap:6px;font-weight:500;font-size:14px}label input{font-weigh
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #acct{width:44px;padding:0;overflow:hidden}#acct.in{background:#1f5273;border-color:var(--ice)}
 #me[open]{display:grid;gap:14px}#me h2{font-size:21px;font-weight:600;letter-spacing:-.02em}#mewho{color:var(--dim)}
-#gin{background:#fff;color:#1f1f1f;font-weight:600;border-color:#fff}#gin svg{stroke:none}
+#gin{background:#fff;color:#1f1f1f;font-weight:600;border-color:#fff}#gin svg,#gap svg{stroke:none}#gap{background:#000;color:#fff;font-weight:600;border-color:#ffffff40}
 #meerr{color:var(--hot);font-weight:500}#meerr:empty{display:none}
 #danger{border-top:1px solid var(--rule);padding-top:14px}#danger button{color:var(--hot)}#sure{display:block;margin-top:10px}#sure button{margin-top:8px}
 #me .foot{margin:0}a{color:var(--ice)}
-.empty .row{margin-top:16px}
+.empty .row{margin-top:16px}.hint{color:var(--dim);font-size:13px;line-height:1.45}.empty .hint{margin:16px 0 0}#me .hint{margin:0}
 #sh{width:min(420px,calc(100vw - 24px))}#sh[open]{display:grid;gap:12px}#sh h2{font-size:21px;font-weight:600;letter-spacing:-.02em}#shwhat{margin-top:-8px}#shwhat,#shsay{color:var(--dim)}
 #kinds button{flex:1}#stage{display:flex;justify-content:center}#stage>*{height:min(46vh,440px);aspect-ratio:9/16;border-radius:14px;background:#05070a}
 #bar_{height:6px;border-radius:3px;background:var(--lift);overflow:hidden}#bar_ i{display:block;height:100%;width:0;background:var(--ice)}

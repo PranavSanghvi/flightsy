@@ -1,0 +1,92 @@
+// The website's Earth (web/earth.js, the map view) for Metal, plus the lines and dots drawn over it.
+// Change the look in both places.
+#include <metal_stdlib>
+using namespace metal;
+
+struct Scene { float2 C, V; float R, K, T, D; float4 S; float2 size; int M, pad; };
+struct Full { float4 at [[position]]; };
+constant float PI = 3.14159265;
+
+vertex Full earthVertex(uint i [[vertex_id]]) { float2 p[3] = { {-1, -1}, {3, -1}, {-1, 3} }; return { float4(p[i], 0, 1) }; }
+
+static float hash(float2 p) { p = fract(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+static float2 onMap(float3 g) { return float2(fract(atan2(g.x, g.z) / (2 * PI) + .5), .5 - asin(clamp(g.y, -1.f, 1.f)) / PI); }
+
+fragment float4 earthFragment(Full in [[stage_in]], constant Scene &u [[buffer(0)]],
+                              texture2d<float> night [[texture(0)]], texture2d<float> day [[texture(1)]], texture2d<float> mask [[texture(2)]]) {
+  constexpr sampler s(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge);
+  float2 f = float2(in.at.x, u.size.y - in.at.y), p = (f - u.C) / u.R;
+  if (u.M == 3) { // the flat map: undo the Equal Earth projection (EqualEarth in Flight.swift) to find the ground under each pixel
+    float3 back = float3(.031, .043, .055); float y = p.y + u.V.y, l = y, l2, l6;
+    for (int i = 0; i < 8; i++) { l2 = l * l; l6 = l2 * l2 * l2; l -= (l * (1.340264 - .081106 * l2 + l6 * (.000893 + .003796 * l2)) - y) / (1.340264 - .243318 * l2 + l6 * (.006251 + .034164 * l2)); }
+    l2 = l * l; l6 = l2 * l2 * l2; float lon = .8660254 * p.x * (1.340264 - .243318 * l2 + l6 * (.006251 + .034164 * l2)) / cos(l), lat = asin(clamp(sin(l) / .8660254f, -1.f, 1.f));
+    if (abs(l) > PI / 3 || abs(lon) > PI) return float4(back, 1);
+    float px = 2 * PI * u.R / 2048, w = clamp(.6f / px, .04f, .5f); // screen pixels to one pixel of the mask
+    float3 m = mask.sample(s, float2(fract((lon + u.V.x) / (2 * PI) + .5), .5 - lat / PI), level(max(0.f, -log2(px)))).rgb;
+    float3 col = mix(back, mix(float3(.118, .157, .192), float3(.157, .314, .412), smoothstep(.5f - w, .5f + w, m.g)), smoothstep(.5f - w, .5f + w, m.r));
+    return float4(mix(col, float3(.043, .067, .090), m.b * step(.5f, m.r)), 1);
+  }
+  float r = length(p), aa = 1 / u.R, z = sqrt(max(0.f, 1 - r * r)); float2 dir = p / max(r, .001f);
+  float y1 = p.y * cos(u.V.y) + z * sin(u.V.y), z1 = -p.y * sin(u.V.y) + z * cos(u.V.y), a = u.V.x + atan2(p.x, z1), c = sqrt(max(0.f, 1 - y1 * y1));
+  float3 g = float3(c * sin(a), y1, c * cos(a)), n = float3(p, z);
+  // space: a faint blue haze and two layers of stars that drift as the globe turns
+  float3 sky = mix(float3(.030, .034, .042), float3(.036, .062, .092), exp(-r * .55));
+  for (int i = 0; i < 2; i++) {
+    float cell = (i == 0 ? 34. : 71.) * u.D; float2 q = f + u.V * (i == 0 ? 60. : 110.) * u.D, id = floor(q / cell);
+    float h = hash(id + float(i) * 17); float2 at = (id + .2 + .6 * float2(hash(id + 3.1), hash(id + 7.7))) * cell;
+    sky += step(.45f, h) * (1 - smoothstep(0.f, (.5 + h * .75) * u.D, length(q - at))) * (.25 + .75 * h) * (.75 + .25 * sin(u.T * (1 + h * 2) + h * 40));
+  }
+  float side = .55 + .45 * dot(dir, normalize(float2(-.55, .83)));
+  float halo = exp(-(max(r, 1.f) - 1) * 9) * .55 + exp(-(max(r, 1.f) - 1) * 40) * .5;
+  float3 outer = sky + float3(.22, .56, 1) * halo * side;
+  float edge = 1 - smoothstep(1 - aa, 1 + aa, r);
+  if (edge <= 0) return float4(outer, 1);
+  float lat = asin(clamp(g.y, -1.f, 1.f)), lon = atan2(g.x, g.z), lod = log2(4096 / (2 * PI * u.R)) - log2(max(z, .2f)) - .3;
+  float3 m = mask.sample(s, onMap(g), level(max(0.f, lod - 1))).rgb, col;
+  float3 l = normalize(float3(-.5, .62, .6)); float lamp = max(0.f, dot(n, l));
+  if (u.M == 2) {
+    float step_ = 1.5 * PI / 180 / exp2(floor(log2(max(u.K, 1.f)) + .35));
+    float row = (floor(lat / step_) + .5) * step_, cnt = max(1.f, floor(2 * PI * cos(row) / step_)), w = 2 * PI / cnt, lc = (floor((lon + PI) / w) + .5) * w - PI;
+    float2 d = float2((lon - lc) * cos(row), lat - row) / step_;
+    float3 k = mask.sample(s, float2(fract(lc / (2 * PI) + .5), .5 - row / PI), level(0)).rgb;
+    float soft = 1 / (u.R * step_ * max(z, .25f)), dotv = 1 - smoothstep(.34 - soft, .34 + soft, length(d));
+    col = mix(float3(.030, .042, .056), float3(.070, .098, .125), lamp);
+    col = mix(col, mix(float3(.36, .43, .50), float3(.56, .83, 1), k.g) * (.45 + .7 * lamp), dotv * step(.5f, k.r));
+  } else {
+    float3 nt = night.sample(s, onMap(g), level(max(0.f, lod))).rgb, dy = day.sample(s, onMap(g), level(max(0.f, lod))).rgb;
+    float grey = dot(dy, float3(.3, .5, .2)), lights = smoothstep(.12f, .46f, nt.r);
+    float3 dark = float3(.012, .034, .066) * (.7 + .8 * lamp) + float3(.13, .19, .26) * grey * (.5 + .9 * lamp) * mix(.55f, 1.25f, m.r);
+    dark += float3(.020, .060, .095) * m.g + float3(1, .76, .46) * lights * 1.7 + nt * .34;
+    dark += float3(.16, .32, .48) * pow(max(0.f, reflect(-l, n).z), 22.f) * (1 - m.r) * .5;
+    if (u.M == 1) {
+      float sun = dot(g, u.S.xyz), k = (sun - .04) * 11;
+      float3 lit = pow(dy, float3(.92)) * (.30 + max(0.f, sun)) * 1.12 + float3(1, .42, .16) * exp(-k * k) * .10;
+      col = mix(dark, lit, smoothstep(-.10f, .22f, sun));
+    } else col = dark;
+    col += float3(.45, .70, .90) * m.b * (u.M == 1 ? .10 : .13);
+  }
+  float rim = pow(1 - z, 3.2f);
+  col = col * (1 - rim * .35) + float3(.20, .52, 1) * rim * (.35 + .75 * side);
+  return float4(mix(outer, col, edge), 1);
+}
+
+// Lines and dots. `way` is points across and along a line, or from the middle of a dot; `kind` is half the width or
+// the radius, then 0 line, 1 dashed line, 2 dot, 3 ring.
+struct Mark { float2 at, way; float4 color; float2 kind; };
+struct Drawn { float4 at [[position]]; float2 way; float4 color; float2 kind [[flat]]; };
+
+vertex Drawn markVertex(uint i [[vertex_id]], const device Mark *v [[buffer(0)]], constant float2 &size [[buffer(1)]]) {
+  Mark m = v[i]; return { float4(m.at.x / size.x * 2 - 1, 1 - m.at.y / size.y * 2, 0, 1), m.way, m.color, m.kind };
+}
+fragment float4 markFragment(Drawn in [[stage_in]]) {
+  float a, w = in.kind.x;
+  if (in.kind.y < 2) {
+    float d = abs(in.way.x); a = 1 - smoothstep(w - .4, w + .4, d);
+    if (in.kind.y == 1) a *= step(fract(in.way.y / 8), .3f);
+    a += .16 * (1 - smoothstep(w, w * 5, d));
+  } else {
+    float d = length(in.way); if (in.kind.y == 3) d = abs(d - w), w = .65;
+    a = 1 - smoothstep(w - .4, w + .4, d);
+  }
+  a *= in.color.a; return float4(in.color.rgb * a, a);
+}
