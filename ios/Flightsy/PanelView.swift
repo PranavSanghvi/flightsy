@@ -113,8 +113,8 @@ struct FlightsView: View {
     @Environment(Log.self) private var log
     @Environment(Screen.self) private var screen
     var body: some View {
-        let q = Shared.fold(screen.query.trimmingCharacters(in: .whitespaces)), list = screen.shown(log.flights).filter { q.isEmpty || words($0).contains(q) }
-        let next = list.filter { !$0.flown }, past = list.filter(\.flown).reversed(), years = Dictionary(grouping: past, by: \.year)
+        let q = Shared.fold(screen.query.trimmingCharacters(in: .whitespaces)), list: [Flight] = screen.shown(log.flights).filter { q.isEmpty || words($0).contains(q) }.reversed()
+        let next = list.filter { !$0.flown }, past = list.filter(\.flown), years = Dictionary(grouping: past, by: \.year)
         if list.isEmpty { empty } else {
             if !next.isEmpty { group("Upcoming", next) }
             ForEach(years.keys.sorted(by: >), id: \.self) { group($0, years[$0]!) }

@@ -297,7 +297,7 @@ const bars = (rows, fmt, go) => { const top = Math.max(1, ...rows.map(r => r[1])
 const tallyUp = (list, keys) => { const m = new Map(); for (const f of list) for (const k of keys(f)) if (k) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
 const flightsHTML = () => {
   const q = query.trim().toLowerCase(), hit = f => !q || [f.from, f.to, city(f.from), city(f.to), f.a && region.of(f.a.cc), f.b && region.of(f.b.cc), f.airline, f.operator, f.number, f.date, f.note].join(' ').toLowerCase().includes(q);
-  const list = inView().filter(hit), next = list.filter(f => !flown(f)).sort(order), past = list.filter(flown).sort((a, b) => order(b, a));
+  const list = inView().filter(hit).sort((a, b) => order(b, a)), next = list.filter(f => !flown(f)), past = list.filter(flown);
   if (!list.length) return `<div class="empty">${flights.length ? 'No flights match. Clear the search or pick another year.' : 'No flights yet. Add your first one and watch it appear on the globe.<div class="row"><button type="button" class="go" data-do="add">Add a flight</button><button type="button" data-do="import">Import CSV</button><button type="button" data-do="sample">See a sample</button></div><p class="hint">Use Flighty? In its settings, open Account Data, choose Export Your Flights, then import that file here.</p>'}</div>`;
   const group = (t, l) => `<h2>${esc(t)}<span>${l.length} ${l.length === 1 ? 'flight' : 'flights'}, ${dist(d3.sum(l, f => f.mi))}</span></h2>${l.map(card).join('')}`;
   return (next.length ? group('Upcoming', next) : '') + d3.groups(past, f => f.date.slice(0, 4)).map(([y, l]) => group(y, l)).join('');
