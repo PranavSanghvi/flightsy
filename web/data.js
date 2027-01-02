@@ -24,7 +24,8 @@ const makeStore = () => {
     remove: async id => { if (S.user) ok(await cloud.from('flights').delete().eq('user_id', S.user.id).eq('id', id)); else writeLocal(readLocal().filter(f => f.id !== id)); },
     signIn: async provider => ok(await cloud.auth.signInWithOAuth({ provider, options: { redirectTo: new URL('.', document.baseURI).href.replace(/\/$/, '') } })),
     signOut: async () => { const { error } = await cloud.auth.signOut({ scope: 'local' }); if (error) throw error; },
-    deleteAccount: async () => { ok(await cloud.rpc('delete_my_account')); await cloud.auth.signOut({ scope: 'local' }); },
+    // Only the iPhone app can cancel Sign in with Apple, so this says whether that is left to do.
+    deleteAccount: async () => { const apple = !!S.user?.identities?.some(i => i.provider === 'apple'); ok(await cloud.rpc('delete_my_account')); await cloud.auth.signOut({ scope: 'local' }); return apple; },
     // Calls back once at the start and again whenever someone signs in or out.
     onUser: fn => {
       if (!cloud) return fn();

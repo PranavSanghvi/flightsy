@@ -78,7 +78,7 @@ struct PanelView: View {
             }
             .foregroundStyle(Color(hex: 0x0a0b0d)).padding(.horizontal, 18).padding(.vertical, 12).background(Color.ink, in: .rect(cornerRadius: 22)).padding(.horizontal, 16).padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity)).id(t.id)
-            .task { AccessibilityNotification.Announcement(t.text).post(); try? await Task.sleep(for: .seconds(t.action == nil ? 4 : 8)); if screen.toast == t { withAnimation { screen.toast = nil } } }
+            .task { AccessibilityNotification.Announcement(t.text).post(); try? await Task.sleep(for: .seconds(t.action == nil && t.text.count < 80 ? 4 : 8)); if screen.toast == t { withAnimation { screen.toast = nil } } }
         }
     }
 }

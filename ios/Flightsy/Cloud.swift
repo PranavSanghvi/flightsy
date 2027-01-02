@@ -58,6 +58,17 @@ actor Cloud {
 
     func deleteAccount() async throws { _ = try await signed("POST", "rest/v1/rpc/delete_my_account", body: Data("{}".utf8)); keep(nil) }
 
+    /// Apple's name for this person, if they have signed in with Apple.
+    func appleUser() async throws -> String? {
+        struct Reply: Decodable { struct Identity: Decodable { struct Info: Decodable { let sub: String? }; let provider: String; let identity_data: Info? }; let identities: [Identity]? }
+        return try JSONDecoder().decode(Reply.self, from: try await signed("GET", "auth/v1/user")).identities?.first { $0.provider == "apple" }?.identity_data?.sub
+    }
+    /// Cancels their Sign in with Apple, using a code Apple just gave the app. See supabase/functions/apple-revoke.
+    func cancelApple(_ code: String) async -> Bool {
+        guard let body = try? JSONEncoder().encode(["code": code]) else { return false }
+        return (try? await signed("POST", "functions/v1/apple-revoke", body: body)) != nil
+    }
+
     private func keep(_ s: Session?) { session = s; renewing = nil; Keychain.write(s) }
 
     private func token(_ grant: String, _ body: [String: String]) async throws -> Session {

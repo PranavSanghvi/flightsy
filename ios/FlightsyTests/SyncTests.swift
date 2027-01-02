@@ -5,7 +5,8 @@ import XCTest
 final class FakeServer: URLProtocol {
     static var rows: [String: [String: [String: Any]]] = [:], offline = false, expired: Set<String> = [], refresh = "r0", revoked = false, issued = 0, writes = 0, refreshes = 0
     static var beforeReply: (() -> Void)?
-    static func reset() { rows = [:]; offline = false; expired = []; refresh = "r0"; revoked = false; issued = 0; writes = 0; refreshes = 0; beforeReply = nil }
+    static var apple: [String: String] = [:], codes: [String] = [], appleDown = false, deleted: [String] = []
+    static func reset() { rows = [:]; offline = false; expired = []; refresh = "r0"; revoked = false; issued = 0; writes = 0; refreshes = 0; beforeReply = nil; apple = [:]; codes = []; appleDown = false; deleted = [] }
     override class func canInit(with r: URLRequest) -> Bool { r.url?.host == "fake.test" }
     override class func canonicalRequest(for r: URLRequest) -> URLRequest { r }
     override func stopLoading() {}
@@ -23,6 +24,7 @@ final class FakeServer: URLProtocol {
     override func startLoading() {
         if Self.offline { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
         let q = Dictionary((URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+        let me = String((request.value(forHTTPHeaderField: "Authorization")?.dropFirst(7) ?? "").split(separator: "-").first ?? "")
         switch request.url!.path {
         case "/auth/v1/token":
             let b = body as? [String: String] ?? [:]
@@ -33,9 +35,12 @@ final class FakeServer: URLProtocol {
             Self.issued += 1; Self.refresh = "r\(Self.issued)"
             reply(200, ["access_token": "\(user)-\(Self.issued)", "refresh_token": Self.refresh, "expires_in": 3600, "user": ["id": user, "email": "\(user)@example.com"]])
         case "/auth/v1/logout": reply(200, [:])
+        case "/auth/v1/user": reply(200, ["identities": [["provider": "google", "identity_data": ["sub": "g"]]] + (Self.apple[me].map { [["provider": "apple", "identity_data": ["sub": $0]]] } ?? [])])
+        case "/functions/v1/apple-revoke": if Self.appleDown { return reply(502, ["message": "no"]) }; Self.codes.append((body as? [String: String])?["code"] ?? ""); reply(200, ["done": true])
+        case "/rest/v1/rpc/delete_my_account": Self.deleted.append(me); Self.rows[me] = nil; reply(200, [:])
         case "/rest/v1/flights":
             let token = String(request.value(forHTTPHeaderField: "Authorization")?.dropFirst(7) ?? ""); guard !token.isEmpty, !Self.expired.contains(token) else { return reply(401, ["message": "JWT expired"]) }
-            let me = String(token.split(separator: "-")[0]); var mine = Self.rows[me] ?? [:]
+            var mine = Self.rows[me] ?? [:]
             switch request.httpMethod {
             case "POST":
                 Self.writes += 1; let ignore = request.value(forHTTPHeaderField: "Prefer")?.contains("ignore") == true
@@ -68,6 +73,23 @@ final class FakeServer: URLProtocol {
         let moved = try await signIn(log)
         XCTAssertEqual(moved, 2); XCTAssertEqual(server(), ["same", "web", "phone"]); XCTAssertEqual(Set(log.flights.map(\.id)), server()); XCTAssertEqual(log.waiting, 0)
         XCTAssertEqual(log.flights.first { $0.id == "same" }?.note, "from the website"); XCTAssertEqual(log.sync, .idle)
+    }
+    func testDeletingCancelsAppleSignInFirst() async throws {
+        struct Stopped: Error {}
+        // Google only: Apple is never asked.
+        onServer(flight("a")); let log = await newLog(); _ = try await signIn(log)
+        var clean = try await log.deleteAccount { _ in XCTFail("asked Apple"); return nil }
+        XCTAssertTrue(clean); XCTAssertEqual(FakeServer.deleted, ["alice"]); XCTAssertFalse(log.signedIn); XCTAssertTrue(log.flights.isEmpty)
+        // Apple: closing Apple's sheet keeps the account.
+        FakeServer.apple["bob"] = "001.bob"; onServer(flight("b"), "bob"); _ = try await signIn(log, "bob")
+        do { _ = try await log.deleteAccount { _ in throw Stopped() }; XCTFail("went ahead") } catch is Stopped {}
+        XCTAssertEqual(FakeServer.deleted, ["alice"]); XCTAssertTrue(log.signedIn); XCTAssertEqual(server("bob"), ["b"])
+        // Apple: the code goes to the server, then the account goes.
+        clean = try await log.deleteAccount { XCTAssertEqual($0, "001.bob"); return "code" }
+        XCTAssertTrue(clean); XCTAssertEqual(FakeServer.codes, ["code"]); XCTAssertEqual(FakeServer.deleted, ["alice", "bob"])
+        // Apple is down or gives no code: the account still goes, and the person is told.
+        FakeServer.appleDown = true; _ = try await signIn(log, "bob"); clean = try await log.deleteAccount { _ in "code" }; XCTAssertFalse(clean)
+        _ = try await signIn(log, "bob"); clean = try await log.deleteAccount { _ in nil }; XCTAssertFalse(clean); XCTAssertEqual(FakeServer.deleted.count, 4)
     }
     func testChangesGoBothWays() async throws {
         onServer(flight("a")); let log = await newLog(); _ = try await signIn(log)
