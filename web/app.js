@@ -350,7 +350,7 @@ const render = () => {
   paint();
 };
 let toastTimer;
-const toast = (text, act, fn) => { const t = $('toast'); t.textContent = text; if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); } t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, act ? 9000 : 4000); };
+const toast = (text, act, fn) => { const t = $('toast'); t.textContent = text; if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); } t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, act || text.length > 80 ? 9000 : 4000); };
 
 // ---------- saving ----------
 const FIELDS = ['date', 'airline', 'operator', 'number', 'from', 'to', 'time', 'note', 'check'];
@@ -451,7 +451,7 @@ $('gin').addEventListener('click', e => trying(e.currentTarget, () => db.signIn(
 $('gap').addEventListener('click', e => trying(e.currentTarget, () => db.signIn('apple')));
 $('out').addEventListener('click', e => trying(e.currentTarget, async () => { await db.signOut(); $('me').close(); }));
 $('kill').addEventListener('click', () => { $('sure').hidden = false; $('kill2').focus(); });
-$('kill2').addEventListener('click', e => trying(e.currentTarget, async () => { await db.deleteAccount(); $('me').close(); toast('Your account and flights are deleted'); }));
+$('kill2').addEventListener('click', e => trying(e.currentTarget, async () => { const apple = await db.deleteAccount(); $('me').close(); toast(`Your account and flights are deleted${apple ? '. To finish, remove Flightsy from Sign in with Apple in your iPhone’s settings.' : ''}`); }));
 $('exp').addEventListener('click', saveCSV);
 $('imp').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async e => {

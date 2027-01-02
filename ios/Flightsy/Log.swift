@@ -89,7 +89,16 @@ import Observation
     }
 
     func signOut() async { running?.cancel(); running = nil; await cloud?.signOut(); empty() }
-    func deleteAccount() async throws { try await cloud?.deleteAccount(); running?.cancel(); running = nil; empty() }
+    /// Erases the account. Someone who uses Apple confirms with Apple first, so that their Apple sign-in is canceled too.
+    /// `askApple` gets Apple's name for them and returns a code, or nil if Apple gave none. The result is false when the Apple sign-in could not be canceled.
+    func deleteAccount(askApple: (String) async throws -> String?) async throws -> Bool {
+        var clean = true
+        if let cloud, let id = try await cloud.appleUser() {
+            if let code = try await askApple(id) { clean = await cloud.cancelApple(code) } else { clean = false }
+        }
+        try await cloud?.deleteAccount(); running?.cancel(); running = nil; empty()
+        return clean
+    }
     private func empty() { saved = Saved(); demo = false; sync = .idle; store(); show(); arrivals += 1 }
 
     // MARK: syncing

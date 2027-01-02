@@ -47,6 +47,7 @@ Without it the app still shares videos and pictures.
 4. Under Authentication, URL Configuration, set the Site URL to your page's address and add the same address to the redirect list. Add `flightsy://auth` too, for the iPhone app.
 5. Put the project URL and the **publishable** key in `web/config.js`. Both are safe to be public: row level security keeps each person's flights private. Never commit a secret or `service_role` key.
 6. For Sign in with Apple in the app, turn on the Apple provider in Supabase and put the app's ID, `com.pranavsanghvi.flightsy`, in its Client IDs. No secret is needed for that. The website's Apple button also needs a Services ID and key from Apple; once Supabase has them, set `appleOnWeb` to `true` in `web/config.js`.
+7. Apple requires that deleting an account also cancels Sign in with Apple. Create a Sign in with Apple key in your Apple developer account. In Supabase, under Edge Functions, add the secrets `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_KEY` (the text of the `.p8` file). Then deploy [`supabase/functions/apple-revoke/index.ts`](supabase/functions/apple-revoke/index.ts) as `apple-revoke` with "Verify JWT" off, because the function checks the sign-in itself. Never commit the key.
 
 Someone who signs in with Apple and hides their email gets a separate account from their Google one.
 
@@ -68,6 +69,7 @@ Open this repo in Claude Code and say something like "add my flight", or type `/
 | `web/earth.js` | The WebGL Earth |
 | `web/cinema.js` | The shared video: pacing, camera, trails and titles. Loaded only when someone makes a video |
 | `web/data.js` | Saving and sign-in |
+| `web/support.html`, `web/support.js` | The help page. Its form posts to `/api/contact` on whichever site hosts the folder |
 | `web/shared.js` | Airlines, sample trips and CSV. The iPhone app runs this file too |
 | `web/flighty.js` | Reads a Flighty export, on the website and in the app |
 | `ios/Flightsy/Globe.swift` | The app's globe, with `Earth.metal.txt` as its shader |
@@ -75,6 +77,8 @@ Open this repo in Claude Code and say something like "add my flight", or type `/
 | `ios/Flightsy/Cloud.swift` | The app's sign-in and requests to Supabase |
 | `ios/Flightsy/Studio.swift` | Makes the app's shared videos, pictures and links with the website's code |
 | `supabase/schema.sql` | Table, access rules and limits |
+| `supabase/functions/apple-revoke/index.ts` | Cancels Sign in with Apple when someone deletes their account in the app |
+| `ios/store/` | App Store screenshots and text |
 
 ## Credits
 

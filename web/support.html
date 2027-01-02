@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><base href="/flightsy/"><meta name="robots" content="noindex,nofollow"><title>Help, flightsy</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:48px 20px;background:#08090b;color:#f7f9fa;font:17px/1.6 system-ui,sans-serif}h1{font-size:34px;letter-spacing:-.03em;line-height:1.1}h2{font-size:19px;margin:32px 0 4px}p{margin:8px 0;color:#c9d0d6}a{color:#8fd3ff}label{display:block;margin:16px 0 6px;font-weight:500}input,textarea{width:100%;padding:12px 14px;border:1px solid #3a3f45;border-radius:12px;background:#121417;color:inherit;font:inherit}textarea{min-height:140px;resize:vertical}:focus-visible{outline:2px solid #8fd3ff;outline-offset:2px}button{margin-top:20px;padding:12px 22px;border:0;border-radius:999px;background:#fff;color:#08090b;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.6}#trap{display:none}</style></head><body>
+<h1>Help</h1>
+<h2>Import from Flighty</h2><p>In Flighty’s settings, open Account Data and choose Export Your Flights. Then open the account page in Flightsy and import that file.</p>
+<h2>Get your flights out</h2><p>Open the account page and save them as a CSV file.</p>
+<h2>Delete your account</h2><p>Open the account page and choose Delete my account. That erases your account and all its flights.</p>
+<h2>Ask us</h2><p>Tell us what went wrong or what you would like to see. We reply by email.</p>
+<form id="ask">
+<label for="name">Name</label><input id="name" name="name" autocomplete="name" required>
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+<label for="message">Message</label><textarea id="message" name="message" required></textarea>
+<input id="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>Send</button>
+</form>
+<p id="said" role="status"></p>
+<p><a href="./">Back to the map</a> · <a href="privacy.html">Privacy</a></p>
+<script src="support.js"></script>
+</body></html>

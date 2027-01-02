@@ -24,13 +24,14 @@ One repo, two apps on the same accounts and the same `flights` table:
 | Order of flights in a day | `connect` in `web/app.js` | `Flight.inOrder` in `ios/Flightsy/Flight.swift` |
 | Saving and sign-in | `web/data.js` | `ios/Flightsy/Log.swift`, `ios/Flightsy/Cloud.swift` |
 | Colors | `web/app.css` | `ios/Flightsy/Style.swift` |
+| Help page | `web/support.html` | Opens the website's page |
 | Privacy text | `web/privacy.html` | `PrivacyView` in `ios/Flightsy/AccountView.swift` |
 
 Prefer putting a new rule in `web/shared.js`, so there is one copy. Nothing in `shared.js`, `flighty.js` or `config.js` may need a browser.
 
 A database change must keep working with app versions already on people's phones. Add columns with defaults; don't rename or remove any.
 
-Only in the app for now: Sign in with Apple (the website's button is ready but off, see `appleOnWeb` in `web/config.js`), and changes made offline that sync later.
+Only in the app for now: Sign in with Apple (the website's button is ready but off, see `appleOnWeb` in `web/config.js`), canceling it when an account is deleted (only the app can get the code Apple needs), and changes made offline that sync later.
 
 The app talks to the website's sharing code through `window.studio` at the end of `web/app.js`. It runs with `window.FLIGHTSY_APP` set and no network, so that code may only load files from `web/` that `ios/project.yml` bundles.
 
